@@ -18,7 +18,10 @@ public sealed class Transmission {
         if(!Manual && shift<=0){
             int next=Gear;
             if(reverse && speed<.6f) next=-1;
-            else if(Gear<=0 && !reverse && speed>-.6f) next=1;
+            else if(Gear<=0 && !reverse && speed>-.6f){
+                next=1;
+                while(next<6 && Math.Abs(wheel*c.ratios[next+1]*c.finalDrive)>c.limit*.86f)next++;
+            }
             else if(Gear>0 && hold<=0){
                 if(Rpm>3600+gas*3040 && Gear<6) next++;
                 else if(Gear>1 && (Rpm<1550 || (gas>.82f && Rpm<3500))) next--;

@@ -75,6 +75,37 @@ public sealed class RoadGraph {
             g.Link(prev,p,2,70,"Ridge"); prev=p;
         }
         g.Link(prev,new(1080,1510),2,70,"Ridge");
+        // Curved northern collector with a compact one-way rotary.
+        Point Ring(int index){
+            double a=index*Math.PI/16;
+            return new Point((float)Math.Round(560+32*Math.Cos(a),3),(float)Math.Round(1680+32*Math.Sin(a),3));
+        }
+        for(int i=0;i<32;i++){
+            g.Link(Ring(i),Ring((i+1)%32),2,35,"Rotary");g.edges[g.edges.Count-1].bothWays=false;
+        }
+        g.Link(new(560,1510),Ring(24),2,40,"Collector");
+        foreach(int sign in new[]{-1,1}){
+            prev=Ring(sign<0?16:0);
+            for(int j=1;j<=48;j++){
+                double a=j*Math.PI/96;
+                Point p=new((float)(560+sign*32+(sign<0?-168:188)*Math.Sin(a)),(float)(1510+170*Math.Cos(a)));
+                g.Link(prev,p,2,45,"Collector");prev=p;
+            }
+        }
+        // Linked pair of 180-degree turns on the southern apron.
+        prev=new(1080,-980);
+        void Bend(Point p){g.Link(prev,p,2,50,"Switchbacks");prev=p;}
+        Bend(new(1080,-1560));
+        for(int i=1;i<=40;i++){
+            double a=Math.PI*i/40;
+            Bend(new((float)(1140-60*Math.Cos(a)),(float)(-1560-60*Math.Sin(a))));
+        }
+        Bend(new(1200,-1230));
+        for(int i=1;i<=40;i++){
+            double a=Math.PI*i/40;
+            Bend(new((float)(1260-60*Math.Cos(a)),(float)(-1230+60*Math.Sin(a))));
+        }
+        Bend(new(1320,-1670));Bend(new(780,-1670));Bend(new(780,-980));
         g.Validate(); return g;
     }
 }

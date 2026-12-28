@@ -9,3 +9,7 @@ Build/
 *.sln
 *.exe
 *.pck
+bin/
+.vs/
+*.user
+*.log

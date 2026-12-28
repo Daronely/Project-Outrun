@@ -11,7 +11,7 @@ internal static class CoupeFactory {
         g.GetComponent<Renderer>().sharedMaterial=paint;
         return g.transform;
     }
-    public static VehicleController Make(VehicleConfiguration c,Material paint,Material trim,Material steel,Material red,Material white){
+    public static VehicleController Make(VehicleConfiguration c,Material paint,Material trim,Material steel,Material red,Material white,Material glass){
         var g=new GameObject("Kestrel R6"){layer=8};
         var v=g.AddComponent<VehicleController>(); v.config=c;
         var hull=g.AddComponent<BoxCollider>(); hull.center=new(0,.52f,0); hull.size=new(1.81f,.5f,4.42f);
@@ -22,9 +22,12 @@ internal static class CoupeFactory {
         Shape(t,"Bonnet",new(0,.746f,1.25f),new(1.82f,.137f,1.79f),paint,4);
         Shape(t,"Deck",new(0,.8f,-1.56f),new(1.84f,.18f,1.27f),paint);
         Shape(t,"Roof",new(0,1.354f,-.24f),new(1.53f,.077f,1.49f),paint);
+        Shape(t,"Windshield",new(0,1.065f,.723f),new(1.47f,.76f,.012f),glass,-42);
+        Shape(t,"Rear glass",new(0,1.075f,-1.182f),new(1.47f,.67f,.013f),glass,37);
         Shape(t,"Dashboard",new(0,.773f,.51f),new(1.63f,.255f,.39f),trim);
         Shape(t,"Cluster",new(-.38f,.91f,.38f),new(.43f,.12f,.09f),steel);
         for(int s=-1;s<=1;s+=2){
+            Shape(t,"Side glass",new(.75f*s,1.075f,-.2f),new(.012f,.51f,1.58f),glass);
             Shape(t,"Seat",new(.39f*s,.763f,-.65f),new(.52f,.8f,.17f),trim,-10);
             Shape(t,"A pillar",new(.748f*s,1.065f,.723f),new(.066f,.79f,.068f),paint,-42);
             Shape(t,"C pillar",new(.75f*s,1.075f,-1.182f),new(.10f,.71f,.22f),paint,37);

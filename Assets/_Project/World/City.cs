@@ -81,6 +81,11 @@ public sealed class City : MonoBehaviour {
                 if(ridge.Count==0)ridge.Add(a); ridge.Add(b); continue;
             }
             if(e.district=="Facility")continue;
+            if(e.district=="Rotary" || e.district=="Collector" || e.district=="Switchbacks"){
+                if(e.district!="Rotary")lines.Stripe(a,b);
+                lines.Stripe(a,b,.2f,-4.5f);lines.Stripe(a,b,.2f,4.5f);
+                continue;
+            }
             Vector3 dir=(b-a).normalized;
             float margin=e.district=="Belt"?0:9;
             a+=dir*margin;b-=dir*margin;
@@ -121,6 +126,14 @@ public sealed class City : MonoBehaviour {
             if(i%5==0 && p.y>1 && Mathf.Abs(p.z)>14)urban.Solid(transform,new(p.x,p.y/2-.2f,p.z),new(3,p.y-.4f,3));
             left=p-cross;right=p+cross;
         }
+        var island=new Geometry();
+        for(int k=0;k<64;k++){
+            Vector3 Ring(int n)=>new(560+24*Mathf.Cos(n*Mathf.PI/32),.34f,1680+24*Mathf.Sin(n*Mathf.PI/32));
+            Vector3 a=Ring(k),b=Ring(k+1),mid=new(560,.34f,1680);
+            island.Quad(mid,b,a,mid);
+            island.Quad(a,b,b-Vector3.up*.34f,a-Vector3.up*.34f);
+        }
+        island.Bake(transform,"Rotary centre",concrete,true);
         // Covered industrial cut with open ends and clearance for the centre road.
         urban.Solid(transform,new(-1700,7,0),new(164,1,25));
         for(int k=-1;k<=1;k+=2)urban.Solid(transform,new(-1700,3.25f,k*11),new(164,6.5f,.8f));

@@ -17,10 +17,12 @@ public sealed class VehicleController : MonoBehaviour {
     public float WheelRpm=0, angle, throttle, braking, impact;
     public Vector3 acceleration;
     Vector3 previous;
-    public bool Hand=>input.Held("Handbrake");
+    [System.NonSerialized] public bool testMode,testHand;
+    public bool Hand=>testMode?testHand:input.Held("Handbrake");
     void Awake(){
         input=new DriverInput();
         Body=GetComponent<Rigidbody>();
+        config=Instantiate(config);
         var c=config;
         Body.mass=c.mass; Body.centerOfMass=c.centre; Body.inertiaTensorRotation=Quaternion.identity;
         Body.inertiaTensor=c.inertia; Body.interpolation=RigidbodyInterpolation.Interpolate;
@@ -41,7 +43,7 @@ public sealed class VehicleController : MonoBehaviour {
     static WheelFrictionCurve Grip(float peak,float end,float tail,float scale)=>new(){
         extremumSlip=peak,extremumValue=1,asymptoteSlip=end,asymptoteValue=tail,stiffness=scale};
     void Update(){
-        if(Time.timeScale==0 || input.Binding)return;
+        if(testMode || Time.timeScale==0 || input.Binding)return;
         input.Read(config);
         if(input.Tap("Traction")) traction=!traction;
         if(input.Tap("Mode")) gearbox.Manual=!gearbox.Manual;
@@ -111,6 +113,6 @@ public sealed class VehicleController : MonoBehaviour {
         foreach(var w in wheels){w.motorTorque=0; w.brakeTorque=8000; w.rotationSpeed=0;}
         Physics.SyncTransforms();
     }
-    void OnDestroy()=>input.Dispose();
+    void OnDestroy()=>input?.Dispose();
 }
 }

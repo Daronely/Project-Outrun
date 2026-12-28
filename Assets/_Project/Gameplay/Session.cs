@@ -18,10 +18,43 @@ public sealed class Session : MonoBehaviour {
     Vector2 scroll;
     Recorder physics;
     GUIStyle text,title,small;
+    Texture2D map;
+    BoxCollider[] hull;
+    void MakeMap(){
+        const int size=512;
+        map=new Texture2D(size,size,TextureFormat.RGBA32,false);
+        var pixels=new Color32[size*size];
+        for(int i=0;i<pixels.Length;i++)pixels[i]=ink;
+        foreach(var edge in city.graph.edges){
+            var a=City.V(edge.a);var b=City.V(edge.b);
+            int steps=Mathf.CeilToInt((a-b).magnitude/4);
+            for(int j=0;j<=steps;j++){
+                var p=Vector3.Lerp(a,b,(float)j/steps);
+                int x=256+Mathf.RoundToInt(p.x/8),y=256+Mathf.RoundToInt(p.z/8);
+                var color=edge.lanes>2?new Color32(165,183,199,255):new Color32(90,112,134,255);
+                int k=x+y*size;
+                pixels[k]=pixels[k+1]=pixels[k+size]=pixels[k+size+1]=color;
+            }
+        }
+        map.SetPixels32(pixels);map.Apply(false,true);
+    }
+    void DrawMap(){
+        const float scale=196f/4096;
+        GUI.DrawTexture(new Rect(1056,22,196,196),map);
+        Vector2 Pixel(Vector3 p)=>new(1154+p.x*scale,120-p.z*scale);
+        var pos=Pixel(car.transform.position);
+        if(circuit.Active){
+            var goal=Pixel(circuit.Target);
+            RectFill(goal.x-4,goal.y-4,8,8,mint);
+        }
+        var matrix=GUI.matrix;GUIUtility.RotateAroundPivot(car.transform.eulerAngles.y,pos);
+        RectFill(pos.x-4,pos.y-4,8,8,new Color(1,.37f,.1f));
+        RectFill(pos.x-1,pos.y-11,2,9,Color.white);GUI.matrix=matrix;
+    }
     readonly Color ink=new(.035f,.055f,.075f,.92f),mint=new(.32f,1,.8f);
     void Awake(){Time.fixedDeltaTime=.01f;Time.maximumDeltaTime=.12f; Application.targetFrameRate=120;}
     void Start(){
-        keys=car.input; circuit=new Circuit(beacon);
+        MakeMap();hull=car.GetComponents<BoxCollider>();keys=car.input; circuit=new Circuit(beacon);
         physics=Recorder.Get("Physics.Simulate"); if(physics.isValid)physics.enabled=true;
         Travel(0);
     }
@@ -41,7 +74,7 @@ public sealed class Session : MonoBehaviour {
     }
     void Update(){
         frame=Mathf.Lerp(frame,Time.unscaledDeltaTime,.07f);
-        if(keys.Binding)return;
+        if(car.testMode || keys.Binding)return;
         if(keys.Tap("Pause"))Menu(page==0?1:0);
         if(keys.Tap("Locations"))Menu(page==2?0:2);
         if(page!=0)return;
@@ -92,6 +125,7 @@ public sealed class Session : MonoBehaviour {
             Label(38,28,circuit.next<0?"OUTRUN    /    FREE DRIVE":$"FINISH   {circuit.elapsed:0.00} s    BEST   {circuit.best:0.00} s");
             Label(38,56,"ENTER   timed route       F3   travel       ESC   settings",small);
         }
+        DrawMap();
         if(stats)Telemetry();
         if(debug)DrawPhysics();
     }
@@ -130,7 +164,7 @@ public sealed class Session : MonoBehaviour {
             var a=City.V(e.a);var b=City.V(e.b);
             if((a-p).sqrMagnitude<90000)Line(a+Vector3.up*.3f,b+Vector3.up*.3f,mint);
         }
-        foreach(var box in car.GetComponents<BoxCollider>()){
+        foreach(var box in hull){
             for(int i=0;i<8;i++){
                 Vector3 Corner(int n)=>car.transform.TransformPoint(box.center+Vector3.Scale(box.size,new((n&1)-.5f,((n>>1)&1)-.5f,((n>>2)&1)-.5f)));
                 for(int k=1;k<=4;k*=2)if((i&k)==0)Line(Corner(i),Corner(i+k),Color.white);

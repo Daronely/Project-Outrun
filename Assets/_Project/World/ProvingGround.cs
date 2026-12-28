@@ -1,10 +1,10 @@
 using UnityEngine;
 namespace Outrun {
 public static class ProvingGround {
-    public static readonly string[] Names={"City • South","1000 m / brakes","Slalom","Skidpad / drift","Bumps","Launch ramp","Low grip","Steep grade","Beltway","Ridge","Freight yard","North homes"};
+    public static readonly string[] Names={"City • South","1000 m / brakes","Slalom","Skidpad / drift","Bumps","Launch ramp","Low grip","Steep grade","Beltway","Ridge","Freight yard","North homes","Hairpins","Roundabout"};
     public static readonly Vector3[] Starts={new(1.8f,0,-960),new(-1490,0,-1190),new(-1480,0,-1290),new(-930,0,-1510),
-        new(-770,0,-1370),new(-770,0,-1480),new(-770,0,-1610),new(170,0,-1440),new(0,0,-1884),new(1110,0,-980),new(-1278,0,-450),new(2,0,930)};
-    public static float Heading(int i)=>i==0 || i>=10?0:90;
+        new(-770,0,-1370),new(-770,0,-1480),new(-770,0,-1610),new(170,0,-1440),new(0,0,-1884),new(1110,0,-980),new(-1278,0,-450),new(2,0,930),new(1080,0,-1030),new(560,0,1520)};
+    public static float Heading(int i)=>i==12?180:i==0 || i>=10?0:90;
     public static void Build(Transform root,Material lane,Material cement,Material surface,Material slick){
         Geometry paint=new(),blocks=new(),hills=new();
         for(int i=-1;i<=1;i+=2){

@@ -27,6 +27,19 @@ public static class Prototype {
             material.SetColor("_BaseColor",color);material.SetFloat("_Smoothness",.19f);return material;
         });
     }
+    static Material WindowsGlass(){
+        return Asset("Glass.mat",()=>{
+            var glass=new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            glass.SetFloat("_Surface",1);glass.SetFloat("_ZWrite",0);
+            glass.SetFloat("_SrcBlend",(float)BlendMode.SrcAlpha);
+            glass.SetFloat("_DstBlend",(float)BlendMode.OneMinusSrcAlpha);
+            glass.SetOverrideTag("RenderType","Transparent");
+            glass.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            glass.SetShaderPassEnabled("ShadowCaster",false);glass.renderQueue=(int)RenderQueue.Transparent;
+            glass.SetColor("_BaseColor",new Color(.14f,.22f,.28f,.18f));
+            return glass;
+        });
+    }
     static void Pipeline(){
         const string prefix="UnityEngine.Rendering.Universal.";
         Type Get(string type)=>Type.GetType(prefix+type+", Unity.RenderPipelines.Universal.Runtime",true);
@@ -60,7 +73,7 @@ public static class Prototype {
         var body=Paint("Mandarin","FA5522"); var beacon=Paint("Gate","11F5B0");
         var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(Root+"Kestrel.prefab");
         if(!prefab){
-            var temp=CoupeFactory.Make(c,body,trim,concrete,red,white);
+            var temp=CoupeFactory.Make(c,body,trim,concrete,red,white,WindowsGlass());
             prefab=PrefabUtility.SaveAsPrefabAsset(temp.gameObject,Root+"Kestrel.prefab");
             Object.DestroyImmediate(temp.gameObject);
         }

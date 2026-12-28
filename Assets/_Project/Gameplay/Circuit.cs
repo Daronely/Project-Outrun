@@ -1,6 +1,7 @@
 using UnityEngine;
 namespace Outrun {
-public sealed class Circuit {
+public sealed class Circuit : IObjective {
+    public bool Complete=>next==Route.Length;
     public static readonly Vector3[] Route={
         new(0,0,-920),new(0,0,-450),new(-470,0,-450),new(-1280,0,-450),
         new(-1280,0,0),new(-1280,0,700),new(-310,0,700),new(0,0,700),
