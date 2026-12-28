@@ -19,7 +19,10 @@ public sealed class DriverInput {
         Add("Traction","t","dpad/down"); Add("Telemetry","f1","select");
         Add("Debug","f2","dpad/left"); Add("Locations","f3","dpad/right");
         Add("Pause","escape","start"); Add("Challenge","enter","leftStickPress");
-        if(PlayerPrefs.HasKey("keys")) map.LoadBindingOverridesFromJson(PlayerPrefs.GetString("keys"));
+        foreach(var a in actions.Values)for(int i=0;i<2;i++){
+            string key="controls."+a.name+i;
+            if(PlayerPrefs.HasKey(key))a.ApplyBindingOverride(i,PlayerPrefs.GetString(key));
+        }
         map.Enable();
     }
     void Add(string name,string key,string pad){
@@ -43,7 +46,14 @@ public sealed class DriverInput {
     }
     void Finish(){
         operation.Dispose(); operation=null;
-        PlayerPrefs.SetString("keys",map.SaveBindingOverridesAsJson()); map.Enable();
+        foreach(var a in actions.Values)for(int i=0;i<2;i++)
+            if(a.bindings[i].overridePath!=null)PlayerPrefs.SetString("controls."+a.name+i,a.bindings[i].overridePath);
+        PlayerPrefs.Save();map.Enable();
+    }
+    public void Defaults(){
+        map.RemoveAllBindingOverrides();
+        foreach(var a in actions.Values)for(int i=0;i<2;i++)PlayerPrefs.DeleteKey("controls."+a.name+i);
+        PlayerPrefs.Save();
     }
     public void Dispose(){operation?.Dispose(); map.Dispose();}
 }
