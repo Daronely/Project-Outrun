@@ -13,3 +13,4 @@ bin/
 .vs/
 *.user
 *.log
+!Checks/Checks.csproj

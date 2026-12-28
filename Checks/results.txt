@@ -1,0 +1,18 @@
+757 nodes, 908 links
+PASS  reachable graph
+PASS  lane and direction metadata
+PASS  closed highway loop
+PASS  unique links
+PASS  grade below 8 percent
+PASS  disconnected graph rejected
+PASS  unsafe reverse refused
+PASS  over-rev refused
+PASS  shift lock
+PASS  neutral and limiter
+PASS  manual clutch disengaged
+PASS  automatic reverse torque
+PASS  six forward gears on imposed wheel-speed sweep
+PASS  neutral selected
+PASS  safe return from manual neutral at speed
+PASS  gear range
+16 checks passed
