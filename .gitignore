@@ -1,0 +1,11 @@
+Library/
+Temp/
+Logs/
+UserSettings/
+obj/
+Build/
+.godot/
+*.csproj
+*.sln
+*.exe
+*.pck
