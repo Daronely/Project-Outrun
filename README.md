@@ -1,4 +1,4 @@
-# Project Outrun
+# Project-Outrun
 
 [راهنمای فارسی ساخت و انتشار](README.fa.md) · [Original brief](agent.md)
 
