@@ -1,12 +1,26 @@
-# Outrun 2 • Meridian 2.6.0
+# Outrun 2 • Meridian 2.7.0
 
-[Windows launcher](https://github.com/Daronely/Project-Outrun/releases/download/v2.6.0/Meridian.exe) · [Offline ZIP](https://github.com/Daronely/Project-Outrun/releases/download/v2.6.0/Meridian-Offline.zip) · [English instructions](#english-quick-start) · [راهنمای فارسی](README.fa.md)
+[Windows launcher](https://github.com/Daronely/Project-Outrun/releases/download/v2.7.0/Meridian.exe) · [Offline ZIP](https://github.com/Daronely/Project-Outrun/releases/download/v2.7.0/Meridian-Offline.zip) · [English instructions](#english-quick-start) · [راهنمای فارسی](README.fa.md)
 
 **اول I را بزن تا موتور روشن شود.** برای دوربین کابین V را بزن و برای نگاه به عقب C را نگه دار.
 
 ![شهر و ترافیک](Launcher/preview.png)
 
-## تازه‌های نسخهٔ ۲٫۶
+## تازه‌های نسخهٔ ۲٫۷
+
+**سوار شدن در خیابان** — کنار یک ماشین یا موتور متوقف در فاصلهٔ کمتر از ۴٫۶ متر F را بزن. شخصیت تا کنار وسیله راه می‌رود و برای ماشین در را باز می‌کند. با حرکت دستی می‌توانی نزدیک شدن را لغو کنی. اگر مسیر کناری مسدود است از سمت دیگر امتحان کن. با I استارت بزن.
+
+از بین مدل‌های ترافیک، ۲۴ خودرو و هر ۱۰ موتور قابل استفاده‌اند. گشت، آمبولانس، اتوبوس، مینی‌بوس و دو کامیون سنگین مستثنا هستند. بازی فقط یک وسیلهٔ فعال برای بازیکن نگه می‌دارد. انتخاب خیابانی جای ماشین قبلی را در صحنه می‌گیرد و برای اجرای بعدی ذخیره نمی‌شود. خودروها کابین مشترک دارند. موتورها از مدل ساده‌شدهٔ تعادل و تعلیق استفاده می‌کنند.
+
+**پیاده‌روی** — دوربین سوم‌شخص را در توقف مستقل بچرخان. برای رفتن روی جدول کوتاه مستقیم راه برو. V نمای اول‌شخص را هنگام سوار و پیاده شدن حفظ می‌کند. دویدن به سمت دیوار معمولاً باعث افتادن نمی‌شود. در ضربهٔ شدید یا خروج با سرعت، بدن با ده قسمت و نه مفصل حرکت می‌کند. لکه روی سطح زمین قرار می‌گیرد و طی حدود ۲۰ ثانیه محو می‌شود.
+
+**کنترل‌های پیاده** — چرخ ماوس بین مشت و کلت جابه‌جا می‌شود. با کلیک چپ حمله کن. دیوار و خودرو جلوی شلیک را می‌گیرند. در خیابان، خودروها برای شخصیت پیاده ترمز می‌کنند. عابران لباس تابستانی، تاپ و شلوارک هم دارند.
+
+**رادیو** — در وسیلهٔ نقلیه R را بزن تا به ترتیب Night Express، سپس Sunlit Boulevard و بعد سکوت انتخاب شود. دو آهنگ بی‌کلام پس از پایان به‌صورت خودکار عوض می‌شوند. منو و پیاده‌روی رادیو را موقتاً متوقف می‌کنند. Music بلندی موسیقی را تغییر می‌دهد. بازیابی خودرو به B منتقل شده است. اگر کلیدها شخصی‌سازی شده‌اند Controls را بررسی کن.
+
+**نور و کابین** — آینه‌ها شب‌ها با فاصلهٔ زمانی بیشتر به‌روزرسانی می‌شوند. نزدیک‌ترین سه چراغ خیابان در HIGH و یک چراغ در LOW روشن می‌شوند. صندلی عقب، پوشش چرخ‌ها، انگشت‌های راننده و بافت آسفالت تغییر کرده‌اند. تغییر دنده و کلید چراغ صدا دارند.
+
+## کابین و کنترل خودرو
 
 ![کابین و آینه‌های زنده](Launcher/cockpit.png)
 
@@ -24,7 +38,7 @@
 
 ![نمای پیاده](Launcher/on-foot.png)
 
-برای امتحان کردن پارکینگ سه‌طبقه و مسیر مرتفع غرب شهر، از **F3** گزینهٔ **Dock parking** یا **West viaduct** را بزن. بافت آسفالت و رنگ خودروها، انتقال وزن، واکنش فرمان روی سطح لغزنده و حرکت دوربین تغییر کرده‌اند. ضربه‌های سنگین می‌توانند بدنهٔ کوپه را فرو ببرند، شیشه را بشکنند و سپر را جدا کنند. **R** خودرو را سالم به نقطهٔ امن برمی‌گرداند.
+برای امتحان کردن پارکینگ سه‌طبقه و مسیر مرتفع غرب شهر، از **F3** گزینهٔ **Dock parking** یا **West viaduct** را بزن. بافت آسفالت و رنگ خودروها، انتقال وزن، واکنش فرمان روی سطح لغزنده و حرکت دوربین تغییر کرده‌اند. ضربه‌های سنگین می‌توانند بدنهٔ کوپه را فرو ببرند، شیشه را بشکنند و سپر را جدا کنند. **B** خودرو را سالم به نقطهٔ امن برمی‌گرداند.
 
 آژیر هر گشت از خود ماشین شنیده می‌شود. در تعقیب شهری، گشت‌ها برای محاصره، تماس با عقب خودرو و بستن مسیر تلاش می‌کنند. با قطع دید، پلیس تا هشت ثانیه آخرین محل مشاهده را جست‌وجو می‌کند. از چهار ستاره به بالا بالگرد و نیروی ویژه هم وارد تعقیب می‌شوند.
 
@@ -36,7 +50,7 @@
 
 **اگر لانچر ۲٫۲ داری، پاک کردن بازی لازم نیست.** نسخهٔ قدیمی فقط بازی را ارتقا می‌دهد. برای دریافت قابلیت به‌روزرسانی خود لانچر، یک بار آن را ببند و Meridian.exe جدید را جایگزین کن. وقتی بازی جدید از لانچر قدیمی باز شده باشد در منوی Esc می‌توانی با F5 صفحهٔ دانلود مستقیم را باز کنی.
 
-از نسخهٔ ۲٫۳ به بعد، در صورت انتشار لانچر جدید، Yes را بزن تا فایل دریافت و بررسی شود، لانچر بسته شود و نسخهٔ جدید در همان مسیر باز شود. No ارتقا را تا اجرای بعدی عقب می‌اندازد. تنظیمات و رکوردت جدا ذخیره می‌شوند. اگر موتور قبلی سالم باشد، ارتقای داده‌های بازی از ۲٫۳ حدود ۷۲۴ کیلوبایت دانلود دارد. برای اولین نصب آنلاین حدود ۳۴٫۶ مگابایت دریافت می‌شود. وقتی Ready را دیدی، Play را بزن.
+از نسخهٔ ۲٫۳ به بعد، در صورت انتشار لانچر جدید، Yes را بزن تا فایل دریافت و بررسی شود، لانچر بسته شود و نسخهٔ جدید در همان مسیر باز شود. No ارتقا را تا اجرای بعدی عقب می‌اندازد. تنظیمات و رکوردت جدا ذخیره می‌شوند. اگر موتور قبلی سالم باشد، ارتقای داده‌های بازی از ۲٫۶ حدود ۲٫۸ مگابایت دانلود دارد. برای اولین نصب آنلاین حدود ۳۶٫۸ مگابایت دریافت می‌شود. وقتی Ready را دیدی، Play را بزن.
 
 ![لانچر متناسب با صفحه‌نمایش](Launcher/launcher.png)
 
@@ -61,10 +75,10 @@
 | Traffic | وسایل نقلیه | عابر |
 |---|---:|---:|
 | Off | ۰ | ۰ |
-| Light | ۲۴ | ۱۲ |
-| Medium | ۴۸ | ۲۴ |
-| High | ۸۰ | ۴۰ |
-| Very High | ۱۱۲ | ۵۸ |
+| Light | ۳۲ | ۲۰ |
+| Medium | ۶۴ | ۳۸ |
+| High | ۱۰۰ | ۶۴ |
+| Very High | ۱۴۴ | ۸۸ |
 
 ۳۰ مدل خودرو و ۱۰ مدل موتورسیکلت با راننده برای ترافیک طراحی شده‌اند. با F4 در توقف بین ده خودروی قابل رانندگی جابه‌جا شو. عابران ۳۰ ظاهر و ۲۰ حالت دارند. هنگام برخورد خودرو، ده بخش بدن با نه مفصل حرکت می‌کنند.
 
@@ -100,7 +114,8 @@
 | E / Q / Alt | دندهٔ بالاتر، دندهٔ پایین‌تر، کلاچ |
 | L / I | چراغ‌ها و استارت یا خاموش کردن موتور |
 | V / ماوس / C | تغییر دوربین، نگاه آزاد، نگاه به عقب |
-| R / T | بازگشت به آخرین محل امن و تغییر کنترل کشش |
+| R | آهنگ بعدی یا خاموش کردن رادیو |
+| B / T | بازگشت به آخرین محل امن و تغییر کنترل کشش |
 | F1 / F2 / F3 | اطلاعات فیزیک، نمایش نیروها و انتخاب مقصد |
 | Enter | شروع یا تکرار مسیر ۱۷ دروازه‌ای |
 
@@ -140,19 +155,19 @@
 
 Download Meridian.exe once to replace the 2.2 launcher, or extract the full offline ZIP with its payload folder. No uninstall is needed. The launcher from version 2.3 onward scales to the primary screen and asks before updating itself. Yes downloads, verifies, replaces and restarts it. No defers the update. Select window size, display and camera in Settings, then choose Save & back and Play. Windows 10/11 x64 and OpenGL 3.3 are required. The executable is unsigned.
 
-Press I to start or stop the engine. Press F to exit or re-enter nearby. A moving exit triggers a tumble. Use Shift to run, C or Ctrl to crouch and Space to jump. F4 cycles ten vehicles at rest in free drive. V switches walking views. Use WASD to drive, Space for handbrake, C for rear view, V for cockpit, L for lights and Esc for the menu. R recovers your car. When overturned below 18 km/h, hold A or D to roll upright. F1/F2 show diagnostics, F3 travels and Enter starts the circuit. On an Xbox layout use View for ignition, Start for pause, X for clutch and shoulders for gears.
+Press I to start or stop the engine. Press F to exit or re-enter nearby. A moving exit triggers a tumble. Use Shift to run, C or Ctrl to crouch and Space to jump. F4 cycles ten vehicles at rest in free drive. V switches walking views. Use WASD to drive, Space for handbrake, C for rear view, V for cockpit, L for lights and Esc for the menu. B recovers your car. R cycles two instrumental tracks and silence. On foot scroll to switch between fists and pistol, then click to attack. When overturned below 18 km/h, hold A or D to roll upright. F1/F2 show diagnostics, F3 travels and Enter starts the circuit. On an Xbox layout use View for ignition, Start for pause, X for clutch and shoulders for gears.
 
 G selects manual or automatic. In manual, start in neutral, hold Alt, tap E, add throttle and release Alt. Use Q to downshift with the clutch held. Depress the clutch at a stop to avoid stalling. Shift down from neutral for reverse. Auto clutch is optional. Choose Simulation for high-speed rollover risk, Arcade for stability or Drift for extra rear slip. Throttle before ignition triggers a warning. A repeating tone signals high revs. Impacts transfer momentum between vehicles.
 
-Off, Light, Medium, High and Very High target 0, 24, 48, 80 and 112 nearby vehicles and 0, 12, 24, 40 and 58 walkers. The 30 car designs and 10 motorcycles with riders are traffic models. Drivers vary their speed, turn at junctions, check gaps, yield to emergency vehicles and use the beltway. Walkers use ten-body ragdolls on impact.
+Off, Light, Medium, High and Very High target 0, 32, 64, 100 and 144 nearby vehicles and 0, 20, 38, 64 and 88 walkers. Approach a stopped vehicle within 4.6 m and press F to walk to its side. You can drive 24 traffic car models and all ten motorcycles. The selected street vehicle replaces your active car until your next session. Bikes use simplified suspension and balance. Drivers vary their speed, turn at junctions, check gaps, yield to emergency vehicles and use the beltway. Walkers use ten-body ragdolls on impact.
 
 Press M and click a road for directions. Right click or Delete clears the waypoint. M or Esc closes the map. Follow the green line to within 12 metres of the marker.
 
-Exceed 105 km/h in town or 140 on the beltway within 100 m of a patrol to start a chase. Hitting a patrol or sustaining high speed escalates the pursuit to five stars. Watch the blue circles and listen for the siren. Leave every circle to escape. Spending four seconds under 3 km/h within 10 m of a pursuing unit records a $150 fine per star for the session.
+Exceed 105 km/h in town or 140 on the beltway within 100 m of a patrol to start a chase. Hitting a patrol or sustaining high speed escalates the pursuit to five stars. Watch the blue circles and listen for the siren. Leave every circle to escape. Spending four seconds under 3 km/h within 10 m of a pursuing unit records a $150 fine per star in the game.
 
 ## Verification and source
 
-The Windows 4.5.1 runtime passed 113 checks in Wine 10. The Linux simulation completed 17 gates in 219.28 seconds. Acceleration to 100 km/h took 5.51 seconds. The expressway test reached 217.04 km/h. Native Windows performance, hardware audio and controller feel remain unverified.
+The Windows 4.5.1 runtime passed 129 checks in Wine 10. The Linux simulation completed 17 gates in 219.28 seconds. Acceleration to 100 km/h took 5.51 seconds. The expressway test reached 217.04 km/h. Native Windows performance, hardware audio and controller feel remain unverified.
 
 - [Godot game and tests](https://github.com/Daronely/Project-Outrun/tree/main/Godot) · [Launcher build and publishing](Launcher/README.md)
 - [Design brief](agent.md) · [Legacy Unity](UNITY.md) · [نسخهٔ قدیمی یونیتی](UNITY.fa.md)

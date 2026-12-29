@@ -6,21 +6,21 @@ A standalone, single-player greybox driving prototype built from scratch in Godo
 
 ## Cockpit and vehicles
 
-At rest in free drive, cycle vehicles with F4. The ten profiles in src/car.gd share the wheelbase and collision envelope. Profiles select different body meshes, mass, engine torque, front/rear split and cabin finishes. The dashboard uses two instrument viewports and three staggered rear camera feeds. Press F to leave or re-enter, Shift to run, C or Ctrl to crouch and Space to jump. Moving exits use a sliding capsule and a blended roll. Traffic pedestrians use jointed physics.
+At rest in free drive, cycle vehicles with F4. The ten profiles in src/car.gd share the wheelbase and collision envelope. Profiles select different body meshes, mass, engine torque, front/rear split and cabin finishes. The dashboard uses two instrument viewports and three staggered rear camera feeds. Press F to leave or re-enter, Shift to run, C or Ctrl to crouch and Space to jump. High-speed exits use ten linked rigid bodies before capsule recovery. The mouse wheel toggles fists and pistol. Left click attacks. Press R to cycle Night Express, Sunlit Boulevard and silence. The two 60-second instrumentals were generated with Sound for this game. The two Ogg files are included in the exported pack. Traffic pedestrians use jointed physics.
 
 ## Play
 
 On Windows x64, extract the package and double-click Meridian.exe, then select Play. Keep the payload directory beside the launcher. No engine install or network connection is required. Use an up-to-date OpenGL 3.3 graphics driver. This independent build is unsigned.
 
-Press I to start or stop the engine. Drive with WASD, hold S for automatic reverse, tap Space to break rear traction and steer into the slide. V switches cameras, C looks behind, mouse or right stick orbits. Esc opens the pause menu. G switches transmission. L toggles the two headlights. In manual, start in neutral or hold the clutch. At rest, select first with Alt + E and apply throttle before releasing Alt. Use the clutch at stops to avoid stalling. E and Q shift up and down. Alt is the clutch. T toggles traction control. R recovers. F1 shows live telemetry and F2 draws contact forces, the road graph and collision hull. F3 offers 16 destinations. Esc opens settings and keyboard bindings. Enter starts or restarts the 17-gate run. The first gate starts the clock. Best time and preferences live in user://meridian.cfg.
+Press I to start or stop the engine. Drive with WASD, hold S for automatic reverse, tap Space to break rear traction and steer into the slide. V switches cameras, C looks behind, mouse or right stick orbits. Esc opens the pause menu. G switches transmission. L toggles the two headlights. In manual, start in neutral or hold the clutch. At rest, select first with Alt + E and apply throttle before releasing Alt. Use the clutch at stops to avoid stalling. E and Q shift up and down. Alt is the clutch. T toggles traction control. B recovers. F1 shows live telemetry and F2 draws contact forces, the road graph and collision hull. F3 offers 16 destinations. Esc opens settings and keyboard bindings. Enter starts or restarts the 17-gate run. The first gate starts the clock. Best time and preferences live in user://meridian.cfg.
 
 Gamepad View starts the engine. Gamepad uses triggers, left stick for steering, south for handbrake, east for recovery, north for camera, west for clutch, shoulders for shifts and left stick press to race.
 
 ## City and driving options
 
-Settings offers Simulation, Drift and Arcade. Arcade adds lateral and yaw damping while cornering on the ground. Hold either steering direction when overturned below 18 km/h to apply a recovery impulse and torque. R restores a safe pose. The pause menu can enable automatic clutch assistance independently of manual gear choice.
+Settings offers Simulation, Drift and Arcade. Arcade adds lateral and yaw damping while cornering on the ground. Hold either steering direction when overturned below 18 km/h to apply a recovery impulse and torque. B restores a safe pose. The pause menu can enable automatic clutch assistance independently of manual gear choice.
 
-The traffic pool supports 30 car profiles and 10 ridden motorcycles with animated wheels. Density ranges from zero to 112 vehicles and 58 sidewalk pedestrians. Drivers look ahead, adjust speed, choose curved turns, check lane gaps and respond to emergency vehicles. Nearby impacts release vehicles into rigid body simulation. The circuit stays clear.
+The traffic pool supports 30 car profiles and 10 ridden motorcycles with animated wheels. Density ranges from zero to 144 vehicles and 88 sidewalk pedestrians. Drivers look ahead, adjust speed, choose curved turns, check lane gaps and respond to emergency vehicles. Nearby impacts release vehicles into rigid body simulation. F walks to a nearby stopped vehicle. The player can take over 24 traffic cars and 10 motorbikes. Bikes use two visual wheels and a narrowed four-contact suspension with assisted balance. One active player vehicle is retained. The circuit stays clear.
 
 Use M to place a waypoint with the mouse. src/navigation.gd searches the road network with AStar3D. src/pursuit.gd coordinates pursuit routes, per-car spatial audio, escalation, escape and fines. src/pedestrians.gd animates walkers. Traffic decisions are local and congestion can occur. The game has no persistent economy.
 
@@ -45,6 +45,6 @@ godot --headless --fixed-fps 100 -- lap
 godot --headless --fixed-fps 100 Bench.tscn -- brake
 ```
 
-For the launcher, pair the pack with the unmodified Godot 4.5.1 Windows x64 release template. Run `runtime.exe --main-pack Meridian.pck --headless --fixed-fps 100 -- test`. Wine 10 passed all 113 checks. The Linux simulation completed the 17-gate run in 219.28 s. See verification/ for logs. Headless checks use defaults and leave personal key bindings and records untouched. No native Windows benchmark or speaker listening test was available.
+For the launcher, pair the pack with the unmodified Godot 4.5.1 Windows x64 release template. Run `runtime.exe --main-pack Meridian.pck --headless --fixed-fps 100 -- test`. Wine 10 passed all 129 checks. The Linux simulation completed the 17-gate run in 219.28 s. See verification/ for logs. Headless checks use defaults and leave personal key bindings and records untouched. No native Windows benchmark or speaker listening test was available.
 
 Godot and third-party notices are included in GODOT-LICENSE.txt and GODOT-COPYRIGHT.txt. Barlow Condensed is included under the SIL Open Font License in fonts/OFL.txt.
