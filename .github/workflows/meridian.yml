@@ -1,0 +1,29 @@
+name: Attach verified Meridian downloads
+on:
+  push:
+    branches: [main]
+    paths: ['Launcher/SHA256SUMS', '.github/workflows/meridian.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - name: Verify the staged Windows files and attach to the matching release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="https://raw.githubusercontent.com/$GITHUB_REPOSITORY"
+          tag=v$(curl -fsSL "$root/$GITHUB_SHA/Launcher/baseline.txt" | awk '{print $2}')
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh release view "$tag" -R "$GITHUB_REPOSITORY"
+          curl -fsSLo SHA256SUMS "$root/$GITHUB_SHA/Launcher/SHA256SUMS"
+          for file in Meridian.exe Meridian-Offline.zip; do
+            curl -fsSLo "$file" "$root/meridian-data/$file"
+            grep -F "  $file" SHA256SUMS | sha256sum --check --strict
+          done
+          gh release upload "$tag" Meridian.exe Meridian-Offline.zip SHA256SUMS -R "$GITHUB_REPOSITORY"
