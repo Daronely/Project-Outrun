@@ -1,5 +1,5 @@
 extends Node3D
-var paint=Color("fc5722")
+var paint=Color("ff5626")
 var readout=Label3D.new()
 var gauges=[]
 var gloves=[]
@@ -29,8 +29,8 @@ func material(color:Color):
 	if not materials.has(color):
 		var m=StandardMaterial3D.new()
 		m.albedo_color=color
-		m.roughness=.29 if color==paint else .62
-		m.metallic=.34 if color==paint else .06
+		m.roughness=.23 if color==paint else .62
+		m.metallic=.27 if color==paint else .06
 		if color==paint:
 			m.clearcoat_enabled=true
 			m.clearcoat=.62
@@ -86,28 +86,71 @@ func loft(rows,col):
 	st.generate_normals()
 	return shape(self,st.commit(),Vector3.ZERO,col)
 
+# Longitudinal sections of the painted shell. Each wheel opening is cut
+# directly into the lower edge instead of covering the tyre with a box.
+func bodywork():
+	var st=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var prev=[]
+	for i in 121:
+		var z=lerpf(-2.255,2.24,i/120.)
+		var wheel=minf(absf(z+1.30),absf(z-1.40))
+		var flare=exp(-pow(wheel/.60,2))
+		var nose=smoothstep(1.48,2.3,-z)
+		var rear=smoothstep(1.82,2.28,z)
+		var w=.903+.067*flare-.122*nose-.088*rear
+		var h=.317+.068*flare+.054*smoothstep(-.85,1.52,z)-.184*nose-.061*rear
+		var sill=-.203+.043*nose+.048*rear
+		var cut=maxf(sill,-.174+sqrt(maxf(0,.413*.413-wheel*wheel))) if wheel<=.413 else sill
+		var shoulder=maxf(cut+.028,h-.114)
+		var ring=[]
+		for side in [-1,1]:
+			var half=[Vector3(side*(w-.103),cut+.008,z),Vector3(side*(w-.018),cut,z),Vector3(side*w,cut*.72+shoulder*.28,z),Vector3(side*(w-.009),shoulder-.029,z),Vector3(side*w,shoulder,z),Vector3(side*(w-.019),h-.059,z),Vector3(side*(w-.054),h-.026,z),Vector3(side*(w-.123),h,z),Vector3(side*.48,h-.007-.038*flare,z)]
+			if side==1:half.reverse()
+			ring.append_array(half)
+		if prev:
+			for j in ring.size()-1:
+				for v in [prev[j],prev[j+1],ring[j+1],prev[j],ring[j+1],ring[j]]:st.add_vertex(v)
+		prev=ring
+	st.generate_normals()
+	roof.append(shape(self,st.commit(),Vector3.ZERO,paint))
+	for side in [-1,1]:
+		for z in [-1.30,1.40]:
+			var arch=SurfaceTool.new()
+			arch.begin(Mesh.PRIMITIVE_TRIANGLES)
+			for j in 28:
+				var a=j*PI/28
+				var b=(j+1)*PI/28
+				var points=[]
+				for angle in [a,b]:
+					for r in [.398,.424]:
+						points.append(Vector3(side*(.903+.069*exp(-pow(r*cos(angle)/.60,2))),-.174+r*sin(angle),z+r*cos(angle)))
+				for k in [0,1,2,2,1,3]:arch.add_vertex(points[k])
+			arch.generate_normals()
+			shape(self,arch.commit(),Vector3.ZERO,black)
+
 func _ready():
-	# Section loft, split rocker panels leave room for the four tyres.
-	roof.append(loft([[-2.25,-.16,.128,.795,.67],[-1.85,-.16,.24,.89,.76],[-1.65,-.08,.25,.71,.64],[1.68,-.08,.34,.72,.69],[1.91,-.17,.35,.92,.78],[2.22,-.15,.29,.88,.79]],paint))
-	loft([[-1.86,.19,.272,.87,.79],[-1.28,.215,.325,.92,.75],[-.65,.20,.343,.9,.76]],paint)
-	roof.append(loft([[-.65,.20,.343,.9,.76],[.81,.22,.355,.92,.75]],paint))
-	loft([[.81,.22,.355,.92,.75],[1.37,.218,.391,.94,.76],[2.12,.20,.355,.91,.8]],paint)
-	roof.append(loft([[-.91,-.22,.31,.91,.78],[.91,-.22,.35,.927,.8]],paint))
-	roof.append(loft([[-1.06,.31,.36,.78,.70],[-.30,.31,.82,.755,.63],[.57,.31,.85,.77,.65],[1.54,.34,.395,.84,.74]],Color("1a2934")))
-	cube(self,Vector3(0,.852,.17),Vector3(1.52,.052,.96),paint)
-	cube(self,Vector3(0,.005,2.214),Vector3(1.69,.285,.065),black)
-	cube(self,Vector3(0,.218,2.227),Vector3(1.69,.113,.048),rubber)
-	cube(self,Vector3(0,.374,2.034),Vector3(1.74,.043,.21),black)
-	cube(self,Vector3(0,-.153,2.17),Vector3(1.83,.061,.2),black)
-	cube(self,Vector3(0,.018,-2.24),Vector3(1.52,.157,.051),black)
-	cube(self,Vector3(0,-.14,-2.21),Vector3(1.76,.051,.16),rubber)
+	bodywork()
+	# Glasshouse, crown and sculpted front and rear fascias.
+	roof.append(loft([[-1.098,.298,.36,.778,.704],[-.61,.305,.667,.772,.675],[-.29,.31,.802,.741,.621],[.09,.312,.855,.74,.62],[.49,.317,.842,.753,.626],[.83,.327,.764,.768,.65],[1.28,.343,.524,.793,.707],[1.62,.354,.392,.811,.734]],Color("173247")))
+	loft([[-.31,.79,.812,.628,.57],[-.13,.822,.855,.657,.577],[.22,.846,.872,.665,.575],[.51,.823,.859,.66,.575],[.78,.758,.795,.67,.61]],paint)
+	loft([[-2.26,-.165,.17,.779,.655],[-2.107,-.186,.20,.824,.733],[-1.85,-.167,.229,.842,.776]],paint)
+	loft([[1.852,-.156,.289,.867,.793],[2.12,-.184,.331,.87,.802],[2.24,-.151,.303,.811,.747]],paint)
+	loft([[2.13,-.11,.19,.852,.802],[2.26,-.13,.199,.82,.778],[2.276,-.092,.18,.772,.735]],rubber)
+	cube(self,Vector3(0,.224,2.246),Vector3(1.59,.104,.041),black)
+	loft([[1.96,.367,.391,.823,.787],[2.139,.342,.394,.852,.808],[2.212,.369,.412,.83,.814]],black)
+	cube(self,Vector3(0,-.153,2.185),Vector3(1.71,.057,.214),black)
+	loft([[-2.294,-.113,.049,.686,.539],[-2.249,-.137,.057,.746,.611]],black)
+	cube(self,Vector3(0,-.146,-2.236),Vector3(1.64,.045,.147),rubber)
+	for k in range(-6,7):
+		cube(self,Vector3(k*.079,-.036,-2.296),Vector3(.013,.127,.014),Color("354050"))
 	lamp_mat.albedo_color=Color("ff2520")
 	lamp_mat.emission_enabled=true
 	lamp_mat.emission=Color("ff1804")
 	for s in [-1,1]:
 		cube(self,Vector3(s*.888,-.177,0),Vector3(.1,.085,1.9),black)
-		cube(self,Vector3(s*.74,.59,-.674),Vector3(.057,.061,.948),black).rotation.x=-.56
-		cube(self,Vector3(s*.744,.59,1.021),Vector3(.087,.074,1.04),paint).rotation.x=.48
+		cube(self,Vector3(s*.72,.582,-.675),Vector3(.057,.061,.948),black).rotation.x=-.56
+		cube(self,Vector3(s*.721,.588,1.054),Vector3(.115,.093,1.06),paint).rotation.x=.48
 		cube(self,Vector3(s*.752,.59,.51),Vector3(.045,.5,.085),black)
 		cube(self,Vector3(s*.96,.432,-.64),Vector3(.22,.102,.136),black)
 		# Recessed twin blades, shoulder trim and rear deck lip.
@@ -127,21 +170,30 @@ func _ready():
 		lamps.append(beam)
 		cube(self,Vector3(s*.919,.17,.48),Vector3(.033,.039,.19),black)
 		cube(self,Vector3(s*.943,-.184,0),Vector3(.024,.022,1.76),paint)
-		cube(self,Vector3(s*.64,.414,2.038),Vector3(.065,.098,.11),black)
+		cube(self,Vector3(s*.64,.367,2.038),Vector3(.065,.052,.11),black)
 		for j in 3:
-			var led=cube(self,Vector3(s*(.384+.157*j),.217,2.256),Vector3(.137,.063,.018),Color.RED)
+			var led=cube(self,Vector3(s*(.393+.157*j),.23,2.267),Vector3(.151,.046,.039),Color.RED)
 			led.material_override=lamp_mat
-		disc(self,Vector3(s*.638,-.085,2.242),.072,.128,metal).rotation=Vector3(PI/2,0,0)
+		disc(self,Vector3(s*.638,-.075,2.262),.072,.128,metal).rotation=Vector3(PI/2,0,0)
 		cube(self,Vector3(s*.375,.27,.54),Vector3(.56,.78,.15),black).rotation.x=.13
 		cube(self,Vector3(s*.38,.602,.56),Vector3(.308,.235,.18),rubber)
-		for z in [-1.30,1.40]:
-			for j in range(-5,6):
-				var a=j*.259
-				cube(self,Vector3(.888*s,-.17+.426*cos(a),z+.426*sin(a)),Vector3(.097,.052,.124),paint).rotation.x=a
+		cube(self,Vector3(s*.915,.196,.424),Vector3(.032,.032,.191),metal)
+		cube(self,Vector3(s*.944,.082,.752),Vector3(.037,.129,.367),rubber).rotation.x=.20
+		cube(self,Vector3(s*.951,.473,-.635),Vector3(.188,.026,.097),paint)
+		for j in 4:
+			cube(self,Vector3(s*(.55+j*.061),.071,2.273),Vector3(.039,.042,.035),Color("343a42"))
 	roof[0].cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	set_lights(false)
-	cube(self,Vector3(0,.468,2.047),Vector3(1.81,.041,.166),black).rotation.x=-.1
-	cube(self,Vector3(0,.217,2.255),Vector3(.625,.019,.016),Color.RED).material_override=lamp_mat
+	cube(self,Vector3(0,.031,2.282),Vector3(.442,.108,.028),Color("c0c6c1"))
+	var plate=Label3D.new()
+	plate.text="MD  •  240"
+	plate.font_size=42
+	plate.pixel_size=.00168
+	plate.modulate=Color("16222d")
+	plate.outline_size=0
+	plate.position=Vector3(0,.032,2.3)
+	add_child(plate)
+	cube(self,Vector3(0,.23,2.274),Vector3(.625,.019,.016),Color.RED).material_override=lamp_mat
 	for i in 4:
 		var pivot=Node3D.new()
 		add_child(pivot)
@@ -150,16 +202,19 @@ func _ready():
 		disc(pivot,Vector3.ZERO,.34,.249,rubber)
 		disc(pivot,Vector3.ZERO,.252,.255,metal)
 		disc(pivot,Vector3.ZERO,.23,.26,black)
+		disc(pivot,Vector3.ZERO,.198,.263,Color("3c4651"))
 		for k in 5:
-			cube(pivot,Vector3(side*.132,0,0),Vector3(.012,.444,.026),metal).rotation.x=k*PI/5
+			var a=k*TAU/5
+			for turn in [-1,1]:
+				cube(pivot,Vector3(side*.139,.134*cos(a),.134*sin(a)),Vector3(.017,.201,.019),metal).rotation.x=a+turn*.19
 		disc(pivot,Vector3.ZERO,.062,.28,rubber)
 	for s in [-1,1]:
-		disc(self,Vector3(s*.638,-.085,2.31),.057,.012,rubber).rotation=Vector3(PI/2,0,0)
+		disc(self,Vector3(s*.638,-.075,2.33),.057,.012,rubber).rotation=Vector3(PI/2,0,0)
 		for j in 3:
 			cube(self,Vector3(s*(.154+j*.135),-.148,2.228),Vector3(.025,.105,.14),rubber)
 	# Sills, rear valance, illuminated signature and centre diffuser.
 	for side in [-1,1]:
-		cube(self,Vector3(side*.824,.214,2.245),Vector3(.028,.115,.042),black).material_override=lamp_mat
+		cube(self,Vector3(side*.795,.195,2.255),Vector3(.028,.115,.042),black).material_override=lamp_mat
 		cube(self,Vector3(side*.899,.032,2.078),Vector3(.032,.119,.27),rubber)
 		cube(self,Vector3(side*.94,-.103,-.42),Vector3(.035,.104,.68),black).rotation.x=.075
 		cube(self,Vector3(side*.445,.34,-1.23),Vector3(.17,.016,.41),black).rotation.x=-.05
@@ -167,15 +222,15 @@ func _ready():
 	cube(self,Vector3(0,-.116,2.257),Vector3(.84,.038,.086),metal)
 	var liner=cube(self,Vector3(0,.087,-.055),Vector3(1.59,.034,1.34),black)
 	inside_parts.append(liner)
-	inside_parts.append(cube(self,Vector3(0,.816,.135),Vector3(1.51,.026,.972),black))
+	inside_parts.append(cube(self,Vector3(0,.798,.135),Vector3(1.51,.032,1.076),black))
 	for piece in inside_parts:
 		piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		piece.hide()
 	var badge=Label3D.new()
 	badge.text="M  E  R  I  D  I  A  N"
 	badge.font_size=42
-	badge.pixel_size=.00148
-	badge.position=Vector3(0,.022,2.255)
+	badge.pixel_size=.0011
+	badge.position=Vector3(0,.145,2.281)
 	badge.outline_size=0
 	add_child(badge)
 	cube(self,Vector3(0,.219,-.61),Vector3(1.58,.33,.4),black)

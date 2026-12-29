@@ -18,7 +18,7 @@ func TestLauncherUpgrade(t *testing.T) {
 		t.Fatal(e)
 	}
 	commit := strings.Repeat("b", 40)
-	feed := "launcher-1 2.4.0 " + commit + " " + digest(next) + " 5"
+	feed := "launcher-1 2.5.0 " + commit + " " + digest(next) + " 5"
 	payload := next
 	get := func(path string, w io.Writer, n int64) error {
 		switch path {
@@ -35,7 +35,7 @@ func TestLauncherUpgrade(t *testing.T) {
 	if !ok {
 		t.Fatal("missing update")
 	}
-	feed = strings.Replace(feed, "2.4.0", "2.2.0", 1)
+	feed = strings.Replace(feed, "2.5.0", "2.2.0", 1)
 	if _, ok = newerLauncher(get); ok {
 		t.Fatal("downgrade")
 	}

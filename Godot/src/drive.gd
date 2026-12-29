@@ -1,6 +1,7 @@
 extends Node3D
-const BIND={"Throttle":KEY_W,"Brake":KEY_S,"Left":KEY_A,"Right":KEY_D,"Handbrake":KEY_SPACE,"Gear up":KEY_SHIFT,"Gear down":KEY_CTRL,"Clutch":KEY_ALT,"Transmission":KEY_G,"Lights":KEY_L,"Ignition":KEY_I,"View":KEY_V,"Look back":KEY_C,"Recover":KEY_R,"Traction":KEY_T,"Telemetry":KEY_F1,"Physics":KEY_F2,"Travel":KEY_F3,"Circuit":KEY_ENTER,"Pause":KEY_M}
+const BIND={"Throttle":KEY_W,"Brake":KEY_S,"Left":KEY_A,"Right":KEY_D,"Handbrake":KEY_SPACE,"Gear up":KEY_SHIFT,"Gear down":KEY_CTRL,"Clutch":KEY_ALT,"Transmission":KEY_G,"Lights":KEY_L,"Ignition":KEY_I,"View":KEY_V,"Look back":KEY_C,"Recover":KEY_R,"Traction":KEY_T,"Telemetry":KEY_F1,"Physics":KEY_F2,"Travel":KEY_F3,"Circuit":KEY_ENTER,"Map":KEY_N,"Pause":KEY_M}
 const PAD={"Ignition":JOY_BUTTON_BACK,"Lights":JOY_BUTTON_DPAD_LEFT,"Handbrake":JOY_BUTTON_A,"Gear up":JOY_BUTTON_RIGHT_SHOULDER,"Gear down":JOY_BUTTON_LEFT_SHOULDER,"Clutch":JOY_BUTTON_X,"Transmission":JOY_BUTTON_DPAD_UP,"View":JOY_BUTTON_Y,"Look back":JOY_BUTTON_RIGHT_STICK,"Recover":JOY_BUTTON_B,"Traction":JOY_BUTTON_DPAD_DOWN,"Travel":JOY_BUTTON_DPAD_RIGHT,"Circuit":JOY_BUTTON_LEFT_STICK,"Pause":JOY_BUTTON_START}
+var nav=preload("res://src/navigation.gd").new()
 var traffic=preload("res://src/traffic.gd").new()
 var city=preload("res://src/city.gd").new()
 var car=preload("res://src/car.gd").new()
@@ -40,6 +41,11 @@ func _ready():
 		cfg.set_value("keys","Ignition",cfg.get_value("keys","Motor audio"))
 		cfg.erase_section_key("keys","Motor audio")
 	for k in keys:keys[k]=cfg.get_value("keys",k,keys[k])
+	if keys.values().count(keys.Map)>1:
+		for keycode in range(KEY_A,KEY_Z+1):
+			if keycode not in keys.values():
+				keys.Map=keycode
+				break
 	if not cfg.has_section_key("config","layout"):
 		if keys.Transmission==KEY_M and keys.Pause==KEY_ESCAPE and KEY_G not in keys.values():
 			keys.Pause=KEY_M
@@ -58,8 +64,9 @@ func _ready():
 			keys["Look back"]=KEY_C
 		cfg.set_value("config","layout",3)
 	old_launcher=not OS.has_feature("editor") and not sim and "self-update" not in args
-	traffic.level=0 if sim else clampi(cfg.get_value("config","traffic",2),0,3)
-	car.arcade=cfg.get_value("config","arcade",false)
+	traffic.level=0 if sim else clampi(cfg.get_value("config","traffic",2),0,4)
+	car.mode=clampi(cfg.get_value("config","mode",1 if cfg.get_value("config","arcade",false) else 0),0,2)
+	traffic.police.fines=cfg.get_value("config","fines",0)
 	car.box.manual=cfg.get_value("config","manual",false)
 	record=cfg.get_value("race","best",0.)
 	car.tcs=cfg.get_value("assist","tcs",true)
@@ -108,6 +115,7 @@ func _ready():
 	light.shadow_normal_bias=.85
 	add_child(light)
 	add_child(city)
+	nav.setup(city)
 	add_child(car)
 	traffic.process_mode=Node.PROCESS_MODE_PAUSABLE
 	traffic.player=car
@@ -116,6 +124,7 @@ func _ready():
 	add_child(tracks)
 	rig.car=car
 	add_child(rig)
+	audio.police=traffic.police
 	add_child(audio)
 	var layer=CanvasLayer.new()
 	add_child(layer)
@@ -134,11 +143,18 @@ func _ready():
 		gate.add_child(bar)
 	quality()
 	travel(0)
-	tip="I   Start engine      G   Gearbox      V   View      C   Rear      M   Menu"
+	tip="I   Ignition      G   Gearbox      V   View      N   Map      M   Menu"
 	fade=7.
 	if "cockpit" in args:rig.inside=true
 	if "race" in args:start_race()
 	if "pause" in args:menu(1)
+	if OS.has_feature("editor") and "atlas" in args:
+		nav.set_pin(Vector3(-744,0,-1035),car.position)
+		menu(5)
+	if OS.has_feature("editor") and "pursuit" in args:
+		car.box.ignition(false)
+		traffic.police.escalate(3)
+		fade=0.
 	if "lap" in args:
 		add_child(preload("res://src/lap.gd").new())
 	if "test" in args or "smoke" in args:
@@ -152,7 +168,8 @@ func quality():
 func save():
 	for k in keys: cfg.set_value("keys",k,keys[k])
 	cfg.set_value("config","traffic",traffic.level)
-	cfg.set_value("config","arcade",car.arcade)
+	cfg.set_value("config","mode",car.mode)
+	cfg.set_value("config","fines",traffic.police.fines)
 	cfg.set_value("config","manual",car.box.manual)
 	cfg.set_value("config","music",audio.music_level)
 	cfg.set_value("config","response",rig.response)
@@ -225,6 +242,11 @@ func _physics_process(dt):
 		car.brake=move_toward(car.brake,maxf(float(held("Brake")),Input.get_joy_axis(0,JOY_AXIS_TRIGGER_LEFT)),dt*10)
 		car.pedal=held("Clutch")
 		car.hand=held("Handbrake")
+	if nav.marker!=null:
+		nav.update(car.position)
+		if nav.marker==null:
+			tip="Destination reached"
+			fade=3.
 	tracks.update_tracks(car)
 	if car.position.y< -4:recover()
 	if car.contact==4 and car.basis.y.y>.96 and car.position.distance_to(safe)>17 and car.shock<.01:
@@ -241,7 +263,7 @@ func entries():
 	match page:
 		1:return ["Resume","Start / restart circuit","Free drive","Fast travel","Settings","Controls","Quit"]
 		2:return city.SITES.map(func(s):return s[0])
-		3:return ["Traction control     "+toggle(car.tcs),"Anti-lock brakes     "+toggle(car.abs_on),"Countersteer     "+toggle(car.counter),"Speed steering     "+toggle(car.steering_assist),"Auto clutch     "+toggle(car.box.auto_clutch),"Graphics     "+("HIGH" if city.quality else "LOW"),"Driving audio     %d%%"%roundi(audio.volume*100),"Cabin FOV     %d"%rig.cockpit_fov,"Fullscreen     "+toggle(DisplayServer.window_get_mode()==3),"Music     %d%%"%roundi(audio.music_level*100),"Camera     "+rig.MODES[rig.response],"Traffic     "+traffic.LEVELS[traffic.level],"Driving     "+("Arcade" if car.arcade else "Simulation"),"Gearbox     "+("Manual" if car.box.manual else "Automatic"),"Back"]
+		3:return ["Traction control     "+toggle(car.tcs),"Anti-lock brakes     "+toggle(car.abs_on),"Countersteer     "+toggle(car.counter),"Speed steering     "+toggle(car.steering_assist),"Auto clutch     "+toggle(car.box.auto_clutch),"Graphics     "+("HIGH" if city.quality else "LOW"),"Driving audio     %d%%"%roundi(audio.volume*100),"Cabin FOV     %d"%rig.cockpit_fov,"Fullscreen     "+toggle(DisplayServer.window_get_mode()==3),"Music     %d%%"%roundi(audio.music_level*100),"Camera     "+rig.MODES[rig.response],"Traffic     "+traffic.LEVELS[traffic.level],"Driving     "+car.MODES[car.mode],"Gearbox     "+("Manual" if car.box.manual else "Automatic"),"Back"]
 		4:return keys.keys()+["Defaults","Back"]
 	return []
 
@@ -273,9 +295,9 @@ func choose(i):
 				9:audio.music_level=fmod(round(audio.music_level*5)+1,6)/5.
 				10:rig.response=(rig.response+1)%3
 				11:
-					traffic.level=(traffic.level+1)%4
+					traffic.level=(traffic.level+1)%traffic.LEVELS.size()
 					traffic.rebuild()
-				12:car.arcade=not car.arcade
+				12:car.mode=(car.mode+1)%3
 				13:change_gearbox()
 				14:menu(1)
 			save()
@@ -301,6 +323,11 @@ func handle_input(e):
 		if not page:rig.turn(e.relative.limit_length(110)*.00155)
 		else:hud.mouse(e.position,false)
 		return
+	if page==5 and e is InputEventMouseButton and e.pressed:
+		if e.button_index==MOUSE_BUTTON_RIGHT:nav.clear()
+		elif e.button_index==MOUSE_BUTTON_LEFT:hud.pin(e.position)
+		hud.queue_redraw()
+		return
 	if page and e is InputEventMouseButton and e.pressed and e.button_index==1 and not binding:
 		hud.mouse(e.position,true)
 		return
@@ -315,6 +342,13 @@ func handle_input(e):
 				keys[binding]=code
 			binding=""
 			save()
+		return
+	if page==5:
+		if code in [KEY_ESCAPE,keys.Map,keys.Pause] or pad in [JOY_BUTTON_START,JOY_BUTTON_B]:menu(0)
+		if code==KEY_DELETE:nav.clear()
+		return
+	if not page and code==keys.Map:
+		menu(5)
 		return
 	if code==KEY_ESCAPE or code==keys.Pause or pad==JOY_BUTTON_START or (page and pad==JOY_BUTTON_B):
 		menu(0 if page==1 else 1)
@@ -368,7 +402,7 @@ func _process(dt):
 	if OS.has_feature("editor") and "capture" in args and frame==4:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("/tmp/show.png")
-		get_tree().quit()
+		quit_clean()
 
 var quitting=false
 func _notification(what):

@@ -1,6 +1,16 @@
 extends Node3D
-# Right-hand lanes on the city's flat grid. Cars are recycled outside the player's district.
-const LEVELS=["Off","Light","Medium","High"]
+# Nearby agents follow grid lanes and a closed beltway. Impacts hand control to physics.
+const LEVELS=["Off","Light","Medium","High","Very High"]
+const COUNTS=[0,24,48,80,112]
+const WALKERS=[0,12,24,40,58]
+var crowd=preload("res://src/pedestrians.gd").new()
+var police=preload("res://src/pursuit.gd").new()
+var on_belt=false
+var belt_s=0.
+var changes=0
+var turns=0
+var limit=0
+var index_by_body={}
 const DIRECTIONS=[Vector3.FORWARD,Vector3.RIGHT,Vector3.BACK,Vector3.LEFT]
 var level=2
 var city
@@ -10,7 +20,8 @@ var signals={}
 var elapsed=0.
 var tick=0
 var enabled=true
-var alert=0.
+var alert:float:
+	get:return float(police.stars)
 var rng=RandomNumberGenerator.new()
 var paint=StandardMaterial3D.new()
 var cube=BoxMesh.new()
@@ -25,7 +36,10 @@ func _ready():
 	paint.vertex_color_use_as_albedo=true
 	paint.roughness=.38
 	cube.material=paint
-	for i in 20:designs.append(models.build(i))
+	for i in 40:designs.append(models.build(i))
+	crowd.city=city
+	add_child(crowd)
+	police.setup(self)
 
 func block(parts,p,s,c):
 	parts.append([Transform3D(Basis.IDENTITY.scaled(s),p),c])
@@ -41,34 +55,56 @@ func mesh_for(parts):
 		mm.set_instance_color(i,parts[i][1])
 	return mm
 
-func make_car(i):
-	var car=AnimatableBody3D.new()
-	car.sync_to_physics=false
+func make_car(i,patrol=false):
+	var model=0 if patrol else i%40
+	var car=RigidBody3D.new()
+	car.freeze_mode=RigidBody3D.FREEZE_MODE_KINEMATIC
+	car.freeze=true
+	car.mass=290 if model>=30 else (4300 if model in [8,12,17,27] else 1430)
+	car.continuous_cd=true
+	car.angular_damp=.8
+	car.linear_damp=.25
+	car.physics_material_override=PhysicsMaterial.new()
+	car.physics_material_override.friction=.43
+	car.physics_material_override.bounce=.14
 	car.collision_layer=4
-	car.collision_mask=0
+	car.collision_mask=7
 	var body=MeshInstance3D.new()
-	body.mesh=designs[i%20]
+	body.mesh=designs[model]
 	body.material_override=paint
 	paint.cull_mode=BaseMaterial3D.CULL_DISABLED
 	car.add_child(body)
 	var shape=CollisionShape3D.new()
 	shape.shape=BoxShape3D.new()
-	var spec=models.SPECS[i%20]
-	shape.shape.size=Vector3(spec[2],spec[5]-.22,spec[3])
-	shape.position.y=spec[5]*.5+.11
+	var spec=models.SPECS[model]
+	var axles=[]
+	for j in [11,12]:
+		var axle=MeshInstance3D.new()
+		axle.mesh=models.axle(model)
+		axle.material_override=paint
+		axle.position=Vector3(0,spec[10],spec[3]*spec[j])
+		car.add_child(axle)
+		axles.append(axle)
+	shape.shape.size=Vector3(spec[2],spec[5],spec[3])
+	shape.position.y=spec[5]*.5
 	car.add_child(shape)
 	var bar=null
-	if i%20==0:
+	if model in [0,20]:
 		bar=MeshInstance3D.new()
 		bar.mesh=BoxMesh.new()
 		bar.mesh.size=Vector3(1.12,.14,.26)
-		bar.position.y=1.56
+		bar.position.y=1.56 if model==0 else 2.64
+		if model==20:bar.position.z=-1.68
 		bar.material_override=StandardMaterial3D.new()
 		bar.material_override.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 		car.add_child(bar)
 
 	add_child(car)
-	return {"node":car,"id":i,"speed":0.,"goal":0.,"dir":Vector3.ZERO,"bar":bar if i%20==0 else null,"active":false,"cruise":0.}
+	index_by_body[car]=i
+	return {"node":car,"id":i,"speed":0.,"goal":0.,"dir":Vector3.ZERO,"bar":bar if model==0 else null,"rescue":bar if model==20 else null,"active":false,"cruise":0.,
+		"model":model,"axles":axles,"radius":spec[10],"angle":0.,"length":spec[3],"highway":false,"s":0.,"sign":1.,
+		"lane":1.8,"shift":0.,"turn":null,"choice":0,"junction":null,"wreck":0.,"style":[.82,1.,1.16][i%3],
+		"chasing":false,"replan":0.,"path":PackedVector3Array(),"cool":0.,"offset":1.8}
 
 func nearest(values,x):
 	var result=values[0]
@@ -76,54 +112,104 @@ func nearest(values,x):
 		if absf(v-x)<absf(result-x):result=v
 	return result
 
+func belt_pose(c):
+	var length=city.belt.get_baked_length()
+	c.s=fposmod(c.s,length)
+	var p=city.belt.sample_baked(c.s)
+	var tangent=(city.belt.sample_baked(fposmod(c.s+2,length))-city.belt.sample_baked(fposmod(c.s-2,length))).normalized()
+	c.dir=tangent*c.sign
+	return p+c.dir.cross(Vector3.UP)*c.offset
+
+func locate():
+	belt_s=city.belt.get_closest_offset(player.position)
+	on_belt=city.belt.sample_baked(belt_s).distance_to(player.position)<105
+
+func activate(c,q,vel):
+	c.node.transform=Transform3D(Basis.looking_at(c.dir),q)
+	c.node.reset_physics_interpolation()
+	c.node.collision_layer=4
+	c.node.show()
+	c.active=true
+	c.cruise=vel*(1.22 if c.rescue else c.style)
+	c.speed=c.cruise*.72
+	c.goal=c.speed
+	c.turn=null
+	c.junction=null
+	c.cool=0.
+	c.replan=0.
+
+func available(c,q):
+	for other in fleet:
+		if other.active and other.id!=c.id and other.node.position.distance_squared_to(q)<pow(4+(other.length+c.length)*.5,2):return false
+	return true
+
 func spawn(c,initial):
 	var p=player.position
 	c.active=false
+	c.chasing=false
+	c.wreck=0.
 	c.node.hide()
+	c.node.freeze=true
+	c.reported=false
 	c.node.collision_layer=0
-	for attempt in 24:
+	c.highway=on_belt
+	for attempt in 42:
+		var q
+		if on_belt:
+			c.sign=1. if c.id%2==0 else -1.
+			c.offset=1.8+3.6*rng.randi_range(0,2)
+			c.lane=c.offset
+			var distance=rng.randf_range(24,315) if initial else rng.randf_range(230,376)
+			if c.bar and initial:distance=64.+c.id%31
+			c.s=belt_s+distance*(1 if rng.randi()%2 else -1)
+			q=belt_pose(c)
+			if not available(c,q):continue
+			activate(c,q,31. if c.bar else rng.randf_range(22,33))
+			return
 		var d=DIRECTIONS[(c.id+attempt)%4]
 		var vertical=d.z!=0
 		var grid=city.X if vertical else city.Z
 		var x=p.x if vertical else p.z
-		var line=nearest(grid,x+rng.randf_range(-220,220))
-		if attempt==0 and c.id<10:line=nearest(grid,x)
+		var line=nearest(grid,x+rng.randf_range(-170,170))
+		if attempt<4 and c.id<limit*.38:line=nearest(grid,x)
 		var offset=1.8+3.6*rng.randi_range(0,int(city.half(line)/3.59)-1)
-		var q=Vector3(line,0,p.z) if vertical else Vector3(p.x,0,line)
-		q+=d.cross(Vector3.UP)*offset+d*rng.randf_range(-305,305)
-		if initial and attempt==0 and c.id==0:q=Vector3(line+1.8,0,p.z-34)
-		if initial and attempt==0 and c.id==2:q=Vector3(line-1.8,0,p.z-39)
-		if initial and attempt==0 and c.id==4:q=Vector3(line+5.4,0,p.z-48) if city.half(line)>=7.2 else q
+		q=Vector3(line,0,p.z) if vertical else Vector3(p.x,0,line)
+		q+=d.cross(Vector3.UP)*offset+d*rng.randf_range(-203,203)
+		if initial and attempt==0 and vertical and c.id<12:
+			q=Vector3(line+offset*(-d.z),0,p.z-22-c.id*6)
+		if initial and attempt==0 and city.half(line)>7 and vertical and c.id<12 and absf(p.x-line)<14:
+			offset=[5.4,1.8,9.,5.4,1.8,9.][int(c.id/2)]
+			q=Vector3(line+offset*(-d.z),0,p.z-[34,24,21,41,49,32][int(c.id/2)])
 		if q.x<city.X[0] or q.x>city.X[-1] or q.z<city.Z[0] or q.z>city.Z[-1]:continue
-		if q.distance_to(p)<(19 if initial else 165) or q.distance_to(p)>398:continue
+		if q.distance_to(p)<(19 if initial else 138) or q.distance_to(p)>310:continue
 		var along=q.z if vertical else q.x
-		if absf(nearest(city.Z if vertical else city.X,along)-along)<21:continue
-		var clear=true
-		for other in fleet:
-			if other.active and other.node.position.distance_squared_to(q)<169:clear=false;break
-		if not clear:continue
+		if absf(nearest(city.Z if vertical else city.X,along)-along)<19:continue
+		if not available(c,q):continue
 		c.dir=d
-		c.node.transform=Transform3D(Basis.looking_at(d),q)
-		c.node.reset_physics_interpolation()
-		c.node.collision_layer=4
-		c.node.show()
-		c.active=true
-		c.cruise=rng.randf_range(10,13) if city.half(line)<5 else rng.randf_range(14,18)
-		c.speed=c.cruise*.65
-		c.goal=c.speed
+		c.lane=offset
+		c.offset=offset
+		activate(c,q,rng.randf_range(10,13) if city.half(line)<5 else rng.randf_range(14,18))
 		return
+
+func reinforce():
+	var c=make_car(fleet.size(),true)
+	fleet.append(c)
+	spawn(c,true)
 
 func rebuild():
 	for c in fleet:
 		remove_child(c.node)
 		c.node.queue_free()
 	fleet.clear()
-	alert=0.
-	if enabled:
-		for i in level*20:
-			var c=make_car(i)
-			fleet.append(c)
-			spawn(c,true)
+	index_by_body.clear()
+	police.reset()
+	locate()
+	limit=COUNTS[level] if enabled else 0
+	for i in limit:
+		var c=make_car(i,on_belt and i%17==0)
+		fleet.append(c)
+		spawn(c,true)
+	crowd.rebuild(player.position,WALKERS[level] if enabled else 0)
 	refresh_signals()
 
 func phase(vertical):
@@ -162,50 +248,184 @@ func refresh_signals():
 			var t=phase(j%2==0)
 			signals[pos].multimesh.set_instance_color(j*4+3,green if t<10 else (Color.ORANGE if t<11.5 else red))
 
+func decide(c,p,d,vertical):
+	var crossroad=null
+	var remaining=INF
+	for line in (city.Z if vertical else city.X):
+		var dist=(line-p.z)*d.z if vertical else (line-p.x)*d.x
+		if dist>0 and dist<remaining:
+			remaining=dist
+			crossroad=line
+	if crossroad==null:return INF
+	var line=nearest(city.X if vertical else city.Z,p.x if vertical else p.z)
+	var center=Vector3(line,0,crossroad) if vertical else Vector3(crossroad,0,line)
+	if c.junction!=center:
+		c.junction=center
+		c.choice=rng.randi_range(-1,1) if rng.randf()<.57 else 0
+		if c.length>6 or remaining<15:c.choice=0
+		if crossroad in [city.X.front(),city.X.back(),city.Z.front(),city.Z.back()]:c.choice=0
+		if line in [city.X.front(),city.X.back(),city.Z.front(),city.Z.back()]:c.choice=0
+	var stop=remaining-city.half(crossroad)-8.
+	var t=phase(vertical)
+	if stop>-.45 and (t>=11.5 or (t>=10 and stop>c.speed*.9)):
+		c.goal=minf(c.goal,sqrt(maxf(0,11.*stop)))
+	if c.choice and remaining<33.:
+		c.goal=minf(c.goal,6.7)
+		if remaining<=city.half(crossroad)+3. and remaining>3.:
+			var exit_dir=d.cross(Vector3.UP)*c.choice
+			var end=center+exit_dir*(city.half(line)+4)+exit_dir.cross(Vector3.UP)*1.8
+			var control=p+d*maxf(1.,(end-p).dot(d))
+			c.turn=[p,control,end,0.,maxf(4,p.distance_to(control)+control.distance_to(end)),exit_dir]
+			c.choice=0
+	return remaining
+
+func change_lane(c,away):
+	if c.cool>0 or c.turn!=null:return
+	var right=c.dir.cross(Vector3.UP)
+	var p=c.node.position
+	var width=10.8 if c.highway else city.half(nearest(city.X,p.x) if absf(c.dir.z)>.5 else nearest(city.Z,p.z))
+	var target=c.lane+(3.6 if away else -3.6)
+	if target<1 or target>width:return
+	var offset=right*(target-c.offset)
+	for other in fleet:
+		if not other.active or other.id==c.id:continue
+		var gap=other.node.position-p-offset
+		if absf(gap.dot(right))<2.6 and absf(gap.dot(c.dir))<maxf(14,c.speed*.82):return
+	if (player.position-p-offset).length()<13:return
+	c.lane=target
+	c.cool=4.
+	changes+=1
+
 func plan(c):
 	var p=c.node.position
 	var d=c.dir
-	var vertical=d.z!=0
-	var speed=c.cruise
 	var delta=player.position-p
-	if c.bar and alert>0 and delta.dot(d)>0 and absf(delta.dot(d.cross(Vector3.UP)))<12:speed=29.
-	var remaining=1000.
-	for line in (city.Z if vertical else city.X):
-		var dist=(line-p.z)*d.z if vertical else (line-p.x)*d.x
-		var stop=dist-city.half(line)-8.
-		if stop>-.45:remaining=minf(remaining,stop)
-	var t=phase(vertical)
-	if t>=11.5 or (t>=10 and remaining>c.speed*.9):
-		speed=minf(speed,sqrt(maxf(0,12.*remaining)))
+	c.goal=c.cruise
+	if c.turn!=null:c.goal=6.
+	var remain=INF
+	if not c.highway and c.turn==null:remain=decide(c,p,d,d.z!=0)
 	var side=d.cross(Vector3.UP)
-	if absf(delta.dot(side))<2.15 and absf(delta.y)<2.5 and delta.dot(d)>0:
-		speed=minf(speed,maxf(0,(delta.dot(d)-4.-models.SPECS[c.id%20][3]*.5)*.78))
+	var ahead=delta.dot(d)
+	if absf(delta.dot(side))<2.12 and absf(delta.y)<2.5 and ahead>0:
+		c.goal=minf(c.goal,maxf(0,(ahead-4.-c.length*.5)*.8))
+	var pass_slow=false
+	var yield_right=false
 	for other in fleet:
 		if other.id==c.id or not other.active:continue
 		var gap=other.node.position-p
-		var ahead=gap.dot(d)
-		if ahead<=0 or ahead>49:continue
-		if absf(gap.dot(side))<2.2:
-			speed=minf(speed,maxf(0,(ahead-2.-(models.SPECS[c.id%20][3]+models.SPECS[other.id%20][3])*.5)*.78))
-	c.goal=speed
+		if gap.length_squared()>3600:continue
+		ahead=gap.dot(d)
+		if (other.chasing or other.rescue) and ahead<0 and absf(gap.dot(side))<4.2:
+			yield_right=true
+			c.goal=minf(c.goal,c.cruise*.48)
+		if ahead<=0 or absf(gap.dot(side))>2.1:continue
+		var space=ahead-2.2-(c.length+other.length)*.5
+		c.goal=minf(c.goal,maxf(0,space*.79*c.style))
+		if space<24 and other.speed<c.cruise*.85:pass_slow=true
+	if remain>33 and c.turn==null:
+		if yield_right:change_lane(c,true)
+		elif pass_slow and c.style>=1:change_lane(c,c.lane<3)
+		elif c.style>1 and rng.randf()<.008:change_lane(c,c.lane<3)
+
+func travel(c,dt):
+	c.speed=move_toward(c.speed,c.goal,dt*(3.3*c.style if c.goal>c.speed else 10.))
+	var dist=c.speed*dt
+	var old=c.offset
+	c.offset=move_toward(old,c.lane,dt*minf(2.15,c.speed*.22))
+	if c.highway:
+		c.s+=dist*c.sign
+		c.node.position=belt_pose(c)
+	elif c.turn!=null:
+		var curve=c.turn
+		curve[3]=minf(1.,curve[3]+dist/curve[4])
+		var t=curve[3]
+		var u=curve[0].lerp(curve[1],t)
+		var v=curve[1].lerp(curve[2],t)
+		c.node.position=u.lerp(v,t)
+		c.dir=(v-u).normalized()
+		if t>=1:
+			c.dir=curve[5]
+			c.turn=null
+			c.lane=1.8
+			c.offset=1.8
+			turns+=1
+	else:
+		c.node.position+=c.dir*dist+c.dir.cross(Vector3.UP)*(c.offset-old)
+	c.node.basis=Basis.looking_at(c.dir)
+
+func impact(c):
+	if c.wreck>0:return
+	c.wreck=7.
+	c.node.collision_mask=7
+	c.node.freeze=false
+	c.node.linear_velocity=c.dir*c.speed
+	c.node.angular_velocity=Vector3.ZERO
+	c.node.sleeping=false
+	c.node.contact_monitor=true
+	c.node.max_contacts_reported=5
+
+func check_contact(c,delta):
+	var v=player.linear_velocity-c.dir*c.speed
+	if v.length()<.45 or delta.dot(v)>0:return
+	var projected=delta+v*clampf(-delta.dot(v)/v.length_squared(),0,.055)
+	if absf(projected.dot(c.dir))<c.length*.5+2.18 and absf(projected.dot(c.dir.cross(Vector3.UP)))<1.97 and absf(projected.y)<1.9:
+		impact(c)
 
 func _physics_process(dt):
 	if not enabled or level==0:return
 	tick+=1
 	elapsed+=dt
-	alert=maxf(0.,alert-dt)
-	if tick%24==0:refresh_signals()
+	if tick%24==0:
+		locate()
+		refresh_signals()
+	if tick%4==0:crowd.step(dt*4,player.position)
+	police.step(dt)
 	for c in fleet:
 		if not c.active:
-			if tick%100==c.id:spawn(c,false)
+			if tick%150==c.id:spawn(c,false)
 			continue
 		var p=c.node.position
-		if p.distance_squared_to(player.position)>405*405 or p.x<city.X[0] or p.x>city.X[-1] or p.z<city.Z[0] or p.z>city.Z[-1]:
+		var delta=player.position-p
+		if c.wreck>0:
+			c.wreck-=dt
+			var contacts=c.node.get_colliding_bodies()
+			if c.node.linear_velocity.length_squared()>36:
+				for body in contacts:
+					if index_by_body.has(body):
+						var other=fleet[index_by_body[body]]
+						if other.active and other.wreck<=0:
+							impact(other)
+							var push=(other.node.position-p).normalized()
+							var impulse=push*minf(6000.,c.node.linear_velocity.length()*other.node.mass*.21)
+							other.node.apply_central_impulse(impulse)
+							c.node.apply_central_impulse(-impulse)
+			if c.bar and player in contacts and not c.get("reported",false):
+				police.impact()
+				c.reported=true
+			if c.wreck<=0:
+				if delta.length()<24:c.wreck=1.
+				else:
+					c.reported=false
+					spawn(c,false)
+			continue
+		if delta.length_squared()<121:check_contact(c,delta)
+		if c.wreck>0:continue
+		if not c.chasing and (delta.length_squared()>(424*424 if c.highway else 310*310) or (not c.highway and (p.x<city.X[0] or p.x>city.X[-1] or p.z<city.Z[0] or p.z>city.Z[-1]))):
 			spawn(c,false)
 			continue
-		if c.bar:
-			if player.kmh>105 and p.distance_squared_to(player.position)<10000:alert=9.
-			c.bar.material_override.albedo_color=(red if tick%48<24 else Color.DODGER_BLUE) if alert>0 else Color("284876")
-		if tick%10==c.id%10:plan(c)
-		c.speed=move_toward(c.speed,c.goal,dt*(3. if c.goal>c.speed else 9.))
-		c.node.position+=c.dir*c.speed*dt
+		if c.rescue:c.rescue.material_override.albedo_color=red if tick%58<29 else Color.WHITE
+		c.cool-=dt
+		if c.chasing and not c.highway:
+			police.pursue(c,dt)
+		else:
+			if tick%10==c.id%10:plan(c)
+			if c.chasing:
+				if delta.dot(c.dir)<-10:
+					c.sign=-c.sign
+					c.dir=-c.dir
+					c.offset=-c.offset
+				c.goal=minf(39.+police.stars*2,maxf(0,(delta.length()-6)*1.7))
+			travel(c,dt)
+		c.angle=fmod(c.angle-c.speed*dt/c.radius,TAU)
+		if delta.length_squared()<115*115 and tick%2==0:
+			for axle in c.axles:axle.rotation.x=c.angle

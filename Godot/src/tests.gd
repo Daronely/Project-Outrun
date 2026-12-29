@@ -176,36 +176,87 @@ func run():
 	car.steer=0
 	var traffic=root.traffic
 	traffic.enabled=true
-	for i in [1,2,3]:
+	for i in [1,2,3,4]:
 		traffic.level=i
 		traffic.rebuild()
-		verify(traffic.fleet.size()==20*i and traffic.fleet.all(func(c):return c.active),"traffic level "+str(i),traffic.fleet.size())
-	verify(traffic.designs.size()==20 and traffic.signals.size()>0,"20 meshes and live signals")
+		verify(traffic.fleet.size()==traffic.COUNTS[i] and traffic.fleet.all(func(c):return c.active),"traffic level "+str(i),traffic.fleet.size())
+	verify(traffic.designs.size()==40 and traffic.signals.size()>0,"40 meshes and live signals")
+	verify(traffic.crowd.people.size()==58,"walkers follow density")
+	var walker=traffic.crowd.first_pose
 	var lead=traffic.fleet[0]
 	var before=lead.node.position
 	await ticks(80)
 	verify(lead.node.position.distance_to(before)>2,"moving patrol")
+	verify(absf(lead.angle)>.001,"wheels rotate")
+	verify(traffic.crowd.first_pose!=walker,"walker animation")
+	verify(traffic.fleet.filter(func(c):return c.active and c.node.position.distance_to(car.position)<110).size()>12,"very high local coverage")
+	traffic.level=1
+	traffic.rebuild()
+	lead=traffic.fleet[0]
+	for c in traffic.fleet:
+		if c.id>0:
+			c.active=false
+			c.node.collision_layer=0
 	lead.node.position=Vector3(1.8,0,20)
 	lead.dir=Vector3.FORWARD
+	lead.highway=false
+	lead.cruise=12.
+	lead.junction=Vector3.ZERO
+	lead.choice=0
 	traffic.elapsed=15
 	traffic.plan(lead)
 	verify(lead.goal<5,"red signal braking",lead.goal)
 	traffic.elapsed=0
 	traffic.plan(lead)
 	verify(lead.goal>7,"green signal release",lead.goal)
+	lead.choice=1
+	traffic.plan(lead)
+	verify(is_equal_approx(lead.goal,6.7),"turn speed on green",lead.goal)
+	lead.choice=0
 	lead.node.position=car.position+Vector3.BACK*5-Vector3.UP*.5
 	traffic.plan(lead)
 	verify(lead.goal<.1,"patrol yields to stopped player")
 	car.kmh=117
 	traffic._physics_process(.01)
 	verify(traffic.alert>0,"patrol detects speeding")
+	var cops=traffic.police
+	verify(cops.stars==1 and cops.closest<10,"patrol radius")
+	for i in 6:
+		cops.cooldown=0
+		cops.impact()
+	verify(cops.stars==5,"wanted cap")
+	car.kmh=0
+	cops.step(2.)
+	verify(cops.arrest>1 and cops.stars==5,"arrest countdown")
+	verify(traffic.fleet.size()>traffic.limit,"dispatch backup")
+	cops.step(2.1)
+	verify(cops.stars==0 and cops.fines==750,"arrest fine")
+	cops.immunity=0
+	cops.escalate(1)
+	for unit in traffic.fleet:
+		if unit.bar:unit.node.position=car.position+Vector3.RIGHT*(270+unit.id)
+	cops.step(.01)
+	verify(cops.stars==0 and cops.notice=="ESCAPED","leave pursuit radius")
 	traffic.level=0
 	traffic.rebuild()
 	verify(traffic.fleet.is_empty() and traffic.signals.is_empty(),"clear traffic")
+	press(KEY_N)
+	verify(root.page==5 and get_tree().paused,"N opens map")
+	root.hud.pin(root.hud.atlas_pos(Vector3(-780,0,-1031)))
+	verify(root.nav.path.size()>4 and root.nav.distance>1100,"snapped street route",root.nav.distance)
+	var start=root.nav.path[0]
+	root.nav.update(Vector3(244,0,210))
+	verify(root.nav.path[0].distance_to(start)>100,"navigation reroute")
+	root.nav.update(root.nav.marker)
+	verify(root.nav.marker==null,"waypoint arrival")
+	press(KEY_N)
+	verify(root.page==0 and not get_tree().paused,"map closes")
 	var stock=car.arcade
 	root.menu(3)
 	root.choose(12)
 	verify(car.arcade!=stock,"arcade setting")
+	root.choose(12)
+	verify(car.mode==2,"drift setting")
 	root.choose(12)
 	root.menu(0)
 	car.box.manual=true
@@ -218,6 +269,7 @@ func run():
 	car.pedal=false
 	await ticks(120)
 	verify(car.kmh>4 and car.box.gear==1,"manual launch without automatic shift",car.kmh)
+	await advanced()
 	root.stats=true
 	root.debug=true
 	await ticks(2)
@@ -231,3 +283,94 @@ func finish():
 	log_file.store_line("Failures: "+str(failures))
 	log_file.close()
 	root.quit_clean(1 if failures else 0)
+
+func advanced():
+	var traffic=root.traffic
+	car.box.manual=false
+	traffic.level=2
+	await stage(9)
+	verify(traffic.on_belt and traffic.fleet[0].highway,"beltway spawn")
+	var c=traffic.fleet[0]
+	var pos=c.node.position
+	await ticks(55)
+	verify(c.node.position.distance_to(pos)>2,"highway flow")
+	traffic.level=1
+	await stage(0)
+	c=traffic.fleet[1]
+	c.dir=Vector3.FORWARD
+	c.node.position=Vector3(1.8,0,12)
+	c.junction=Vector3.ZERO
+	c.choice=1
+	traffic.elapsed=1.
+	traffic.plan(c)
+	for i in 500:
+		traffic.travel(c,.01)
+		if c.turn==null:break
+	verify(c.dir.x>.95 and c.turn==null,"curved intersection turn",c.dir)
+	c.turn=null
+	c.cool=0.
+	c.node.position=Vector3(1.8,0,57)
+	c.dir=Vector3.FORWARD
+	c.lane=1.8
+	c.offset=1.8
+	for other in traffic.fleet:
+		if other.id!=c.id:
+			other.node.position=Vector3(220,0,220+other.id*2)
+			other.node.collision_layer=0
+	var emergency=traffic.fleet[0]
+	emergency.node.position=c.node.position+Vector3.BACK*14
+	emergency.chasing=true
+	traffic.plan(c)
+	verify(c.lane>5 and c.goal<c.cruise*.6,"yield to approaching patrol")
+	emergency.chasing=false
+	emergency.node.position=Vector3(250,0,240)
+	c.cool=0.
+	c.lane=1.8
+	traffic.change_lane(c,true)
+	verify(c.lane>5,"safe lane change")
+	c.turn=null
+	c.dir=Vector3.FORWARD
+	c.node.position=Vector3(3.05,0,60)
+	c.lane=1.8
+	c.offset=1.8
+	c.speed=0.
+	c.goal=0.
+	c.cruise=0.
+	c.cool=4.
+	car.gas=0
+	car.brake=0
+	car.steer=0
+	car.linear_velocity=Vector3.FORWARD*22.
+	car.wheel_speed.fill(22./car.R)
+	await ticks(66)
+	verify(c.wreck>0 and c.node.linear_velocity.length()>2 and car.speed<19,"two-body collision",[c.node.linear_velocity.length(),car.speed])
+	traffic.level=1
+	await stage(0)
+	var unit=traffic.fleet[0]
+	unit.node.position=Vector3(1.8,0,121)
+	unit.dir=Vector3.FORWARD
+	traffic.police.immunity=0
+	traffic.police.escalate(1)
+	await ticks(90)
+	verify(unit.chasing and unit.node.position.z<113 and root.audio.siren.volume_db>-40,"chase closes with audible siren",unit.node.position)
+	traffic.level=0
+	await stage(1)
+	car.linear_velocity=Vector3.RIGHT*49
+	car.wheel_speed.fill(49./car.R)
+	car.box.gear=5
+	var worst=1.
+	for i in 190:
+		car.steer=minf(1.,i*.031)
+		worst=minf(worst,car.basis.y.y)
+		await ticks(1)
+	verify(worst<.05,"high speed snap rollover",worst)
+	await stage(0)
+	car.box.rpm=6910
+	root.audio.beep_clock=0.
+	root.audio.mix(car,false,.01)
+	verify(root.audio.beep_clock>0,"rev chime")
+	car.box.ignition(false)
+	car.gas=1
+	root.audio.beep_clock=0.
+	root.audio.mix(car,false,.01)
+	verify(root.audio.beep_clock>.5,"engine-off chime")

@@ -7,23 +7,29 @@ import (
 	"unsafe"
 )
 
-//go:embed preview.png
+//go:embed studio.png
 var preview []byte
 var pixels []byte
 var scale = 100
+
+const heroWidth = 1152
+const heroHeight = 756
 
 func prepareHero() {
 	picture, err := png.Decode(bytes.NewReader(preview))
 	if err != nil {
 		return
 	}
-	// Crop the HUD and keep the player's car centred in the portrait strip.
-	pixels = make([]byte, 424*480*4)
-	for y := 0; y < 480; y++ {
-		for x := 0; x < 424; x++ {
-			r, g, b, _ := picture.At(x+428, y+158).RGBA()
-			j := (y*424 + x) * 4
-			pixels[j], pixels[j+1], pixels[j+2] = byte(b>>8), byte(g>>8), byte(r>>8)
+	pixels = make([]byte, heroWidth*heroHeight*4)
+	for y := 0; y < heroHeight; y++ {
+		for x := 0; x < heroWidth; x++ {
+			r, g, b, _ := picture.At(x, y).RGBA()
+			j := (y*heroWidth + x) * 4
+			// Fade the studio into the controls, keeping the vehicle in full colour.
+			opacity := min(255, x*255/251) * min(255, (heroHeight-y)*255/145) / 255
+			for k, ch := range [3]uint32{b, g, r} {
+				pixels[j+k] = byte((int(ch>>8)*opacity + []int{29, 20, 13}[k]*(255-opacity)) / 255)
+			}
 		}
 	}
 }
@@ -31,7 +37,7 @@ func hero(dc uintptr) {
 	if len(pixels) == 0 {
 		return
 	}
-	info := [10]int32{40, 424, -480, 32<<16 | 1}
+	info := [10]int32{40, heroWidth, -heroHeight, 32<<16 | 1}
 	gdi.NewProc("SetStretchBltMode").Call(dc, 4)
-	gdi.NewProc("StretchDIBits").Call(dc, 468, 0, 320, 364, 0, 0, 424, 480, uintptr(unsafe.Pointer(&pixels[0])), uintptr(unsafe.Pointer(&info)), 0, 0xCC0020)
+	gdi.NewProc("StretchDIBits").Call(dc, 212, 0, 732, 480, 0, 0, heroWidth, heroHeight, uintptr(unsafe.Pointer(&pixels[0])), uintptr(unsafe.Pointer(&info)), 0, 0xCC0020)
 }

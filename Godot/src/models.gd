@@ -21,7 +21,27 @@ const SPECS=[
 ["Family MPV","c6bdb0",1.89,4.69,.975,1.78,-.395,-.18,.31,.45,.348,-.329,.324,.65,.945],
 ["Flatbed","f2b633",2.26,6.94,1.21,2.30,-.482,-.424,-.205,-.178,.426,-.323,.32,1.16,.71],
 ["Taxi","ffbd28",1.78,4.48,.96,1.61,-.32,-.16,.19,.33,.32,-.33,.32,.74,.92],
-["Dune buggy","b8d84e",1.88,3.65,.91,1.62,-.31,-.15,.17,.30,.45,-.36,.355,.60,.84]]
+["Dune buggy","b8d84e",1.88,3.65,.91,1.62,-.31,-.15,.17,.30,.45,-.36,.355,.60,.84],
+["Ambulance","edf2f2",2.18,5.97,1.26,2.52,-.44,-.33,.435,.46,.401,-.326,.32,1.04,1.30],
+["Track coupe","6f3fb5",2.04,4.59,.78,1.23,-.33,-.105,.112,.37,.354,-.336,.327,.48,.86],
+["Town cab","82ab7b",1.77,3.98,1.02,1.72,-.37,-.29,.34,.43,.305,-.306,.33,.79,1.06],
+["Service truck","ed802b",2.06,5.35,1.14,1.91,-.29,-.151,.06,.098,.421,-.351,.295,1.02,1.09],
+["Retro micro","85cdd5",1.56,3.12,.86,1.42,-.28,-.163,.226,.398,.28,-.33,.308,.59,.78],
+["Grand tourer","29604d",2.01,4.88,.84,1.36,-.16,-.043,.18,.364,.365,-.321,.306,.61,.80],
+["Rescue 4x4","cb3328",2.13,4.93,1.19,2.06,-.25,-.17,.392,.435,.432,-.332,.332,1.09,1.12],
+["Mini coach","5c638b",2.07,6.53,1.14,2.4,-.452,-.37,.411,.46,.396,-.31,.31,.89,1.16],
+["Aeroline","a3bdd7",1.92,4.81,.905,1.45,-.368,-.115,.06,.405,.345,-.343,.333,.58,.954],
+["Buggy XL","dbb032",1.91,4.33,1.05,1.68,-.289,-.127,.10,.251,.46,-.355,.343,.76,.98],
+["Apex","dd342e",.76,2.12,.86,1.45,0,0,0,0,.316,-.342,.343],
+["Nomad","427eba",.94,2.44,1.,1.84,0,0,0,0,.37,-.34,.34],
+["Cruiser","5f5954",.9,2.62,.68,1.57,0,0,0,0,.355,-.361,.35],
+["Sprint","f2be30",.69,1.83,.77,1.48,0,0,0,0,.26,-.34,.33],
+["Enduro","f07824",.77,2.23,1.,1.82,0,0,0,0,.387,-.34,.34],
+["Cafe","317c6f",.76,2.14,.805,1.52,0,0,0,0,.343,-.34,.335],
+["Courier bike","93cb34",.8,2.05,.81,1.64,0,0,0,0,.31,-.34,.34],
+["Tourer","a4b8cb",.985,2.52,.83,1.67,0,0,0,0,.35,-.34,.34],
+["Street","7548a4",.81,2.11,.86,1.56,0,0,0,0,.32,-.34,.34],
+["Scrambler","c65830",.795,2.29,.91,1.67,0,0,0,0,.363,-.34,.34]]
 const DARK=Color("151e2a")
 const GLASS=Color("274557")
 const TRIM=Color("adbac2")
@@ -54,17 +74,82 @@ func loft(rows,col):
 func box(x,y,z,w,h,l,col):
 	loft([[z-l*.5,w,w,y-h*.5,y+h*.5],[z+l*.5,w,w,y-h*.5,y+h*.5]],col)
 
-func wheel(x,z,r,s):
-	var center=Vector3(x,r,z)
+var axles={}
+func axle(i):
+	if axles.has(i):return axles[i]
+	surface=SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side in [-1,1]:
+		wheel(side*(SPECS[i][2]*.5-.056) if i<30 else 0.,SPECS[i][10],side,i>=30)
+	axles[i]=surface.commit()
+	return axles[i]
+
+func wheel(x,r,s,bike):
+	var center=Vector3(x,0,0)
+	var width=.093 if bike else .145
 	for j in 12:
 		var a=Vector3(0,cos(j*PI/6),sin(j*PI/6))*r
 		var b=Vector3(0,cos((j+1)*PI/6),sin((j+1)*PI/6))*r
-		var out=center+Vector3.RIGHT*.145*s
-		var inside=center-Vector3.RIGHT*.145*s
+		var out=center+Vector3.RIGHT*width*s
+		var inside=center-Vector3.RIGHT*width*s
 		quad(out+a,out+b,inside+b,inside+a,DARK)
 		quad(out+a*.6,out+b*.6,out+b,out+a,Color("14171a"))
 		tri(out,out+a*.6,out+b*.6,TRIM if j%2 else Color("56606a"))
-		tri(inside,inside+b,inside+a,DARK)
+		if not bike:tri(inside,inside+b,inside+a,DARK)
+		if j%2==0:
+			var face=out+Vector3.RIGHT*.006*s
+			quad(face+a*.14,face+a*.59,face+a*.59+b*.08,face+b*.14,TRIM)
+			tri(face,face+a*.15,face+b*.15,Color("282831"))
+
+func rod(a,b,width,col):
+	var dir=(b-a).normalized()
+	var x=dir.cross(Vector3.RIGHT).normalized()*width*.5
+	var y=dir.cross(x).normalized()*width*.5
+	for edge in [x,y,-x,-y]:
+		var next=dir.cross(edge)
+		quad(a+edge-next,a+edge+next,b+edge+next,b+edge-next,col)
+
+func bike(i,s,col):
+	var r=s[10]
+	var h=s[4]
+	var l=s[3]
+	var front=r+.14 if i==33 else h+.13
+	var lean=[.39,.14,.01,.08,.19,.28,.09,.13,.24,.18][i-30]
+	var tank=Vector3(0,h,-.27)
+	var hip=Vector3(0,h+.085,.133)
+	var shoulder=Vector3(0,h+.61-lean*.52,.08-lean)
+	var bars=Vector3(0,h+.24 if i!=32 else h+.46,-.46)
+	box(0,h*.69,0,.36,h*.51,.51,DARK)
+	box(0,h*.74,.05,.38,.16,.34,TRIM)
+	box(0,h,.27,.39,.115,.61,DARK)
+	loft([[-.55,.18,.26,h-.21,h],[-.27,.39,.34,h-.26,h+.12],[.024,.36,.33,h-.22,h+.045]],col)
+	rod(Vector3(0,r,l*s[12]),Vector3(0,h,.08),.09,TRIM)
+	rod(Vector3(0,r,l*s[11]),bars,.09,TRIM)
+	box(0,bars.y,bars.z,.718,.056,.055,DARK)
+	box(0,front,-.55,.27,.2,.11,Color("fff1c7"))
+	box(0,h,.574,.273,.075,.09,Color.RED)
+	for side in [-1,1]:
+		rod(Vector3(side*.14,h*.5,.014),Vector3(side*.18,h*.483,l*.38),.093,TRIM)
+		var knee=Vector3(side*.235,h-.153,-.18)
+		var foot=Vector3(side*.208,h-.463,.077)
+		rod(hip+Vector3.RIGHT*side*.101,knee,.143,DARK)
+		rod(knee,foot,.112,Color("323e4c"))
+		box(foot.x,foot.y,foot.z-.036,.144,.13,.255,DARK)
+		var elbow=shoulder+Vector3(side*.27,-.23,-.063)
+		rod(shoulder+Vector3.RIGHT*.14*side,elbow,.121,col)
+		rod(elbow,bars+Vector3.RIGHT*.303*side,.097,DARK)
+		if i in [31,37]:box(side*.285,h-.15,.481,.20,.352,.51,col)
+	rod(hip,shoulder,.327,Color("283343"))
+	box(0,shoulder.y,shoulder.z,.41,.13,.229,col)
+	var y=shoulder.y+.258
+	loft([[shoulder.z-.23,.233,.18,y-.09,y+.09],[shoulder.z-.05,.322,.265,y-.15,y+.167],[shoulder.z+.113,.284,.2,y-.117,y+.099]],Color("eae8db") if i%2 else col)
+	box(0,y+.016,shoulder.z-.188,.312,.106,.114,GLASS)
+	if i in [30,31,37,38]:
+		loft([[-.848,.22,.36,front-.118,front+.066],[-.49,.47,.393,h-.34,h+.21]],col)
+		rod(Vector3(0,h+.2,-.596),Vector3(0,h+(.495 if i in [31,37] else .29),-.46),.164,GLASS)
+	if i in [33,36]:box(0,h+.22,.613,.545,.44,.44,col)
+	if i in [34,39]:box(0,h-.065,-.81,.191,.081,.485,col)
+	if i==32:box(0,h+.20,.418,.347,.43,.087,DARK)
 
 func build(i):
 	if cache.has(i):return cache[i]
@@ -79,6 +164,12 @@ func build(i):
 	var c=spec[8]*l
 	var d=spec[9]*l
 	var r=spec[10]
+	if i>=30:
+		surface=SurfaceTool.new()
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		bike(i,spec,col)
+		cache[i]=surface.commit()
+		return cache[i]
 	var nose=-l*.5
 	var back=l*.5
 	var low=r*.70
@@ -104,7 +195,18 @@ func build(i):
 			var z=lerpf(b,c,float(j)/count)
 			loft([[z-.04,w*.95,upper+.025,h,top],[z+.04,w*.95,upper+.025,h,top]],DARK)
 	for s in [-1,1]:
-		for z in [spec[11],spec[12]]:wheel(s*(w*.5-.056),z*l,r,s)
+		for z in [spec[11],spec[12]]:
+			for j in 8:
+				var p=Vector3(s*(w*.5+.011),r,z*l)
+				var u=p+Vector3(0,sin(j*PI/8),cos(j*PI/8))*r*1.065
+				var v=p+Vector3(0,sin((j+1)*PI/8),cos((j+1)*PI/8))*r*1.065
+				rod(u,v,.052,col.darkened(.44))
+		rod(Vector3(s*w*.468,h,a),Vector3(s*upper*.504,top,b),.046,col)
+		rod(Vector3(s*w*.468,h,d),Vector3(s*upper*.504,top,c),.066,col)
+		box(s*w*.498,low+.159,0,.044,.018,l*.53,TRIM)
+		box(s*w*.498,h-.04,0,.021,.023,l*.57,col.lightened(.23))
+		box(s*w*.326,low+.14,nose-.006,.267,.096,.065,DARK)
+		box(s*w*.295,low+.146,back+.015,.193,.085,.071,TRIM)
 		box(s*w*.315,spec[13]-.095,nose,.22 if i in [1,15,19] else .44,.09 if i in [2,10] else .15,.052,Color("fff3d4"))
 		box(s*w*.32,spec[14]-.117,back,.39,.145,.05,Color("ee2720"))
 		box(s*w*.53,h+.09,b,.21,.115,.2,DARK)
@@ -119,6 +221,26 @@ func build(i):
 	box(0,low+.11,nose-.072,.37,.092,.03,TRIM)
 	box(0,spec[14]-.20,back,.42,.13,.055,TRIM)
 	match i:
+		20,26:
+			box(0,top+.1,b+.27,1.28,.157,.21,Color("2074de"))
+			for side in [-1,1]:
+				box(side*w*.501,h-.225,0,.033,.24,l*.79,Color("f7bf2d"))
+				if i==20:
+					box(side*w*.472,(top+h)*.5,.87,.146,top-h,2.63,Color.WHITE)
+					for size in [Vector3(.18,.22,.89),Vector3(.18,.89,.22)]:box(side*w*.48,(top+h)*.5,.87,size.x,size.y,size.z,Color.RED)
+		21:
+			box(0,h+.356,back-.32,w,.077,.29,DARK)
+			for k in [-1,1]:box(k*.51,h+.19,back-.32,.045,.36,.1,DARK)
+		22:box(0,top+.136,.17,1.19,.25,1.46,TRIM)
+		23:
+			box(0,h+.147,1.48,w*.91,.38,1.94,DARK)
+			for k in [-1,1]:box(k*.741,h+.49,1.48,.46,.69,1.91,col)
+		24:box(0,top+.04,.063,upper,.076,c-b,Color("f1e7cd"))
+		25,28:box(0,h-.085,back+.01,w*.84,.034,.05,Color.RED)
+		27:
+			box(0,top+.11,0,1.17,.196,2.57,TRIM)
+			for k in range(-2,3):box(0,top-.515,k*.68,w*.851,.997,.068,DARK)
+		29:box(0,1.26,1.219,w*.81,.38,.96,DARK)
 		0,18:
 			box(0,top+.11,0,1.04 if i==0 else .52,.14,.22,Color("367aff") if i==0 else Color.WHITE)
 			for s in [-1,1]:box(s*w*.51,h-.22,0,.036,.26,l*.49,Color.WHITE if i==0 else DARK)

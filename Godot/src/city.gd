@@ -1,13 +1,13 @@
 extends Node3D
 # X east, -Z north. Road paint and architecture share instanced block batches.
-const X=[-1510,-1250,-1010,-760,-530,-340,-180,0,180,360,560,780,1050]
-const Z=[-1530,-1280,-1070,-860,-670,-480,-320,-160,0,210,430,690,920]
+const X=[-1370,-1250,-1100,-940,-760,-605,-465,-340,-220,-114,0,122,244,360,460,560,675,780,955]
+const Z=[-1390,-1220,-1070,-910,-760,-625,-480,-365,-245,-160,0,105,210,360,525,720,920]
 const ROUTE=[Vector3(0,0,20),Vector3(0,0,-160),Vector3(0,0,-450),Vector3(-36,0,-480),Vector3(-760,0,-480),Vector3(-1220,0,-480),Vector3(-1250,0,-520),Vector3(-1250,0,-1040),Vector3(-1210,0,-1070),Vector3(0,0,-1070),Vector3(745,0,-1070),Vector3(780,0,-1035),Vector3(780,0,185),Vector3(742,0,210),Vector3(25,0,210),Vector3(0,0,171),Vector3(0,0,20)]
 const SITES=[
 	["Central avenue",3,74,0],["Acceleration strip",-1500,1210,-90],["Slalom",-1510,1300,-90],
 	["Skidpan",-943,1520,-90],["Suspension",-720,1370,-90],["Launch ramp",-720,1500,-90],
 	["Wet asphalt",-720,1650,-90],["Hill climb",150,1400,-90],["West tunnel",-1540,3,90],
-	["Express loop",200,1883,-90],["Skyline ridge",1090,920,-90],["North district",3,-900,0],
+	["Express loop",200,1813,-90],["Skyline ridge",1090,920,-90],["North district",3,-900,0],
 	["Hairpins",782,1010,180],["Freight yard",-1253,66,0]]
 const ROAD=Color("454b55")
 const CHALK=Color("f1ebda")
@@ -113,9 +113,9 @@ func tower(p:Vector3,s:Vector3,c:Color,style:int):
 	cuboid(p+Vector3.UP*(1.59-y),Vector3(s.x+.17,2.77,s.z+.17),dark)
 	cuboid(p+Vector3.UP*(3.28-y),Vector3(s.x+.92,.28,s.z+.92),accent)
 	for side in [-1,1]:
-		for t in range(3,int(s.z),7):
+		for t in range(3,int(s.z),10):
 			cuboid(p+Vector3(side*(s.x*.5+.17),0,t-s.z*.5),Vector3(.32,s.y,.36),c.lightened(.14))
-		for t in range(3,int(s.x),8):
+		for t in range(3,int(s.x),11):
 			cuboid(p+Vector3(t-s.x*.5,0,side*(s.z*.5+.17)),Vector3(.36,s.y,.32),c.lightened(.08))
 		cuboid(p+Vector3(side*(s.x*.5+.4),2.-y,0),Vector3(.85,3.8,5.),Color("233442"))
 		cuboid(p+Vector3(side*(s.x*.5+.9),3.93-y,0),Vector3(1.95,.22,6.1),accent)
@@ -137,7 +137,7 @@ func block(i,j,rng):
 	var east=X[i+1]-half(X[i+1])-.8
 	var north=Z[j]+half(Z[j])+.8
 	var south=Z[j+1]-half(Z[j+1])-.8
-	var industrial=i<3
+	var industrial=i<4
 	var homes=j<=3
 	var rows=1 if industrial else (4 if homes else 2)
 	var w=(east-west)*.5-3
@@ -161,6 +161,11 @@ func block(i,j,rng):
 			tower(Vector3(x,h*.5,z),size,col,2 if industrial else (1 if homes else 0))
 		for k in range(0,int(south-north)-8,41):
 			var q=Vector3(edge,0,north+6+k)
+			if not industrial:
+				var seat=q+Vector3(-side*.28,.52,8)
+				cuboid(seat,Vector3(.58,.14,1.82),Color("986747"))
+				for leg in [-1,1]:cuboid(seat+Vector3(0,-.17,.65*leg),Vector3(.47,.35,.17),RAIL)
+				cuboid(q+Vector3(.12*side,2.4,0),Vector3(.18,1.55,.79),Color("197577") if j%2 else Color("be5c38"))
 			if not industrial and q.z+19<south:
 				var tree=q+Vector3(-side*.65,0,17)
 				cuboid(tree+Vector3.UP*.29,Vector3(1.7,.34,2.4),Color("798890"))
@@ -171,14 +176,17 @@ func block(i,j,rng):
 			cuboid(q+Vector3(side*1.35,7.28,0),Vector3(2.84,.18,.32),RAIL)
 			cuboid(q+Vector3(0,.56,0),Vector3(.38,1.1,.38),YELLOW)
 
+var belt=Curve3D.new()
+
 func highway():
-	var p=[Vector3(0,0,1880)]
+	var p=[Vector3(0,0,1810)]
 	for k in 4:
 		var center=Vector3(1500 if k<2 else -1500,0,1500 if k==0 or k==3 else -1500)
 		for j in 33:
 			var a=(1.-k-j/32.)*PI/2
-			p.append(center+Vector3(cos(a),0,sin(a))*380)
-		p.append([Vector3(1880,0,0),Vector3(0,0,-1880),Vector3(-1880,0,0),Vector3(0,0,1880)][k])
+			p.append(center+Vector3(cos(a),0,sin(a))*310)
+		p.append([Vector3(1810,0,0),Vector3(0,0,-1810),Vector3(-1810,0,0),Vector3(0,0,1810)][k])
+	for point in p:belt.add_point(point)
 	for i in range(1,p.size()):
 		var a=p[i-1]
 		var b=p[i]
@@ -193,7 +201,7 @@ func highway():
 					var q=a+out*s*n+d*t
 					stripe(q,q+d*4)
 		cuboid((a+b)*.5-out*13+Vector3.UP*.53,Vector3(.53,1.06,a.distance_to(b)+.6),CURB,true,Basis.looking_at(d))
-	for pair in [[Vector3(-1510,0,0),Vector3(-1880,0,0)],[Vector3(0,0,-1530),Vector3(0,0,-1880)],[Vector3(1050,0,0),Vector3(1880,0,0)],[Vector3(0,0,920),Vector3(0,0,1880)]]:
+	for pair in [[Vector3(-1370,0,0),Vector3(-1810,0,0)],[Vector3(0,0,-1390),Vector3(0,0,-1810)],[Vector3(955,0,0),Vector3(1810,0,0)],[Vector3(0,0,920),Vector3(0,0,1810)]]:
 		street(pair[0],pair[1],7.2,10,12)
 	cuboid(Vector3(-1690,6.6,0),Vector3(184,1,25),CURB,true)
 	for s in [-1,1]:
@@ -241,10 +249,10 @@ func tracks():
 	var path=[]
 	for j in 281:
 		var t=j/280.
-		path.append(Vector3(1400+184*sin(t*PI*6),27*pow(sin(t*PI),2),920-2450*t))
+		path.append(Vector3(1400+184*sin(t*PI*6),27*pow(sin(t*PI),2),920-2310*t))
 	ribbon(path,5,true)
-	street(Vector3(1050,0,920),path[0],4,6,0)
-	street(Vector3(1050,0,-1530),path[-1],4,6,0)
+	street(Vector3(955,0,920),path[0],4,6,0)
+	street(Vector3(955,0,-1530),path[-1],4,6,0)
 	for i in 12:
 		path=[]
 		for j in 13:
@@ -297,7 +305,7 @@ func _ready():
 	boxmesh.material=paint
 	var base=MeshInstance3D.new()
 	base.mesh=BoxMesh.new()
-	base.mesh.size=Vector3(4200,2,4200)
+	base.mesh.size=Vector3(3860,2,3860)
 	base.position.y=-1
 	base.material_override=StandardMaterial3D.new()
 	base.material_override.albedo_color=ROAD
@@ -344,7 +352,7 @@ func stream(p,urgent=false):
 		batches[key]=[]
 
 func rotary():
-	var center=Vector3(560,0,-1690)
+	var center=Vector3(560,0,-1550)
 	var island=MeshInstance3D.new()
 	island.mesh=CylinderMesh.new()
 	island.mesh.height=.48
@@ -379,4 +387,4 @@ func rotary():
 			stripe(a+r,b+r,.18)
 			stripe(a-r,b-r,.18)
 			a=b
-	street(points[12],Vector3(560,0,-1530),4,6,6)
+	street(points[12],Vector3(560,0,-1390),4,6,6)

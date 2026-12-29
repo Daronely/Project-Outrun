@@ -37,6 +37,9 @@ func _draw():
 	if not game:return
 	car=game.car
 	center=size*.5
+	if game.page==5:
+		atlas()
+		return
 	if game.page:
 		pause_screen()
 		return
@@ -44,11 +47,12 @@ func _draw():
 	var y=size.y-149
 	var gear="R" if car.box.gear==-1 else ("N" if car.box.gear==0 else str(car.box.gear))
 	panel(x,y,254,116)
+	pursuit_overlay()
 	if not car.box.running:
 		panel(center.x-154,101,308,46,INK)
-		txt(Vector2(center.x,132),OS.get_keycode_string(game.keys.Ignition)+"    /    START ENGINE",25,ORANGE,B,.5)
-	elif game.traffic.alert>0:
-		txt(Vector2(center.x,55),"PATROL   /   SLOW DOWN",25,ORANGE,B,.5)
+		txt(Vector2(center.x,132),"ENGINE OFF   /   "+OS.get_keycode_string(game.keys.Ignition) if car.gas>.1 else OS.get_keycode_string(game.keys.Ignition)+"    /    START ENGINE",25,ORANGE,B,.5)
+	elif car.box.rpm>=6750:
+		txt(Vector2(center.x,130),"REV LIMIT",24,ORANGE,B,.5)
 	if car.box.manual:txt(Vector2(x+94,y-10),"CLUTCH" if car.pedal else "MT",15,AQUA)
 	if car.shell.lit:txt(Vector2(x+10,y-10),"LIGHTS",17,AQUA)
 	if car.box.manual and car.box.rpm>6350 and car.box.gear in [1,2,3,4,5]:
@@ -125,6 +129,24 @@ func map():
 		var lo=maxf(0,t-span)
 		var hi=minf(a.distance_to(b),t+span)
 		if hi>lo:draw_line(mid+a+dir*lo,mid+a+dir*hi,Color("738393"),e[2]*.74,true)
+	var nav=game.nav
+	if nav.marker!=null:
+		for i in range(1,nav.path.size()):
+			var a=project(nav.path[i-1])
+			var b=project(nav.path[i])
+			if a.length()<80 or b.length()<80:draw_line(mid+a.limit_length(81),mid+b.limit_length(81),AQUA,4,true)
+		draw_circle(mid+project(nav.marker).limit_length(81),5,AQUA)
+		panel(mid.x-66,mid.y-123,132,27,INK)
+		txt(mid+Vector2(0,-103),"%d m"%nav.distance,18,AQUA,B,.5)
+	var cops=game.traffic.police
+	for unit in cops.units:
+		var dot=project(unit.node.position)
+		draw_circle(mid+dot,4,Color("479aff"))
+		var r=cops.radius*.27
+		for i in 48:
+			var a=dot+Vector2.RIGHT.rotated(TAU*i/48)*r
+			var b=dot+Vector2.RIGHT.rotated(TAU*(i+1)/48)*r
+			if a.length()<88 and b.length()<88:draw_line(mid+a,mid+b,Color("5bb2ff"),1.7)
 	if game.gate.visible:
 		var marker=project(game.gate.position).limit_length(80)
 		draw_dashed_line(mid,mid+marker,AQUA,2,5)
@@ -202,3 +224,69 @@ func mouse(p,click):
 			game.selected=i
 			if click:game.choose(i)
 			return
+
+func pursuit_overlay():
+	var cops=game.traffic.police
+	if cops.stars:
+		var pulse=.36+.23*sin(game.traffic.elapsed*10.)
+		for i in 14:
+			var opacity=pulse*pow(1.-i/14.,2)
+			panel(i*5,0,5,size.y,Color(.99,.05,.1,opacity))
+			panel(size.x-(i+1)*5,0,5,size.y,Color(.06,.32,1.,opacity))
+		panel(center.x-154,18,308,70,INK)
+		for j in 5:
+			var points=PackedVector2Array()
+			for k in 10:points.append(Vector2(center.x+(j-2)*35,40)+Vector2.UP.rotated(k*PI/5)*(14 if k%2==0 else 6))
+			draw_colored_polygon(points,ORANGE if j<cops.stars else Color("49505c"))
+		var label="PURSUIT     %d m    /    %d m"%[cops.closest,cops.radius]
+		if cops.arrest>0:
+			label="ARREST IN    %.1f s"%(4.-cops.arrest)
+			panel(center.x-154,83,308*cops.arrest/4.,5,ORANGE)
+		txt(Vector2(center.x,75),label,19,WHITE,B,.5)
+	elif cops.notice_time>0:
+		panel(center.x-156,22,312,51,INK)
+		txt(Vector2(center.x,56),cops.notice,24,AQUA,B,.5)
+
+func atlas_scale():
+	return minf(size.y-60,size.x-420)/3860.
+
+func atlas_center():
+	return Vector2(size.x*.5-151,size.y*.5)
+
+func atlas_pos(p):
+	return atlas_center()+Vector2(p.x,p.z)*atlas_scale()
+
+func pin(pos):
+	var offset=(pos-atlas_center())/atlas_scale()
+	if maxf(absf(offset.x),absf(offset.y))<=1930:
+		game.nav.set_pin(Vector3(offset.x,0,offset.y),car.position)
+
+func atlas():
+	panel(0,0,size.x,size.y,Color("0c151ef9"))
+	var origin=atlas_center()
+	var half=1930*atlas_scale()
+	panel(origin.x-half,origin.y-half,half*2,half*2,Color("152331"))
+	for edge in game.city.edges:
+		draw_line(atlas_pos(edge[0]),atlas_pos(edge[1]),Color("889eb0") if edge[2]>2 else Color("506579"),maxf(1.,edge[2]*.49),true)
+	for site in game.city.SITES:draw_circle(atlas_pos(Vector3(site[1],0,site[2])),3,WHITE)
+	var nav=game.nav
+	if nav.marker!=null:
+		for i in range(1,nav.path.size()):draw_line(atlas_pos(nav.path[i-1]),atlas_pos(nav.path[i]),AQUA,4,true)
+		draw_circle(atlas_pos(nav.marker),10,AQUA,false,3,true)
+		draw_circle(atlas_pos(nav.marker),4,AQUA)
+	for c in game.traffic.police.units:
+		draw_circle(atlas_pos(c.node.position),game.traffic.police.radius*atlas_scale(),Color("408eff"),false,2,true)
+	var here=atlas_pos(car.position)
+	draw_circle(here,8,ORANGE)
+	draw_circle(here,11,WHITE,false,1.5,true)
+	var x=origin.x+half+48
+	txt(Vector2(x,96),"MERIDIAN    /    02",19,ORANGE,B)
+	txt(Vector2(x,153),"ROAD MAP",46,WHITE,B)
+	txt(Vector2(x,199),district(),22,DIM)
+	panel(x,230,252,2,Color("384452"))
+	txt(Vector2(x,280),"DESTINATION",18,AQUA,B)
+	txt(Vector2(x,330),"%.2f km"%(nav.distance/1000.) if nav.marker!=null else "Select a road",34,WHITE,B)
+	txt(Vector2(x,397),"LEFT CLICK    Set waypoint",19,WHITE)
+	txt(Vector2(x,427),"RIGHT CLICK    Clear",19,WHITE)
+	txt(Vector2(x,457),"N   /   ESC    Return",19,WHITE)
+	txt(Vector2(x,535),"FINES    $%d"%game.traffic.police.fines,20,DIM,B)

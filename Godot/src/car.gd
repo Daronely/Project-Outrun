@@ -7,7 +7,13 @@ const REST=.38
 const SPRING=39500.
 const GRAVITY=9.81
 var box=Gearbox.new()
-var arcade=false
+const MODES=["Simulation","Arcade","Drift"]
+var mode=0
+var arcade:bool:
+	get:return mode==1
+var turn_load=0.
+var previous_steer=0.
+var rollover_lock=0.
 var righting=0.
 var roll_request=0.
 func right_car(dt):
@@ -104,6 +110,9 @@ func spawn(pos:Vector3,yaw:float):
 	brake=0
 	var old=box
 	box=Gearbox.new()
+	turn_load=0.
+	previous_steer=0.
+	rollover_lock=0.
 	righting=0.
 	roll_request=0.
 	box.running=old.running
@@ -124,6 +133,16 @@ func _physics_process(dt):
 	shock=maxf(shock-dt*3,clampf((linear_velocity-last).length()*.16-.045,0,1))
 	last=linear_velocity
 	right_car(dt)
+	# Transient load transfer on a sudden, high-grip steering input.
+	rollover_lock=maxf(0.,rollover_lock-dt)
+	var rate=absf(steer-previous_steer)/dt
+	previous_steer=steer
+	turn_load=maxf(0,turn_load-dt*1.6)
+	if mode==0 and contact==4 and rate>2.65 and absf(steer)>.48 and not hand:
+		turn_load=smoothstep(121,165,kmh)
+	if mode==0 and turn_load>.15 and contact>=2 and rollover_lock==0 and basis.y.y>.68 and absf(accel.x)>4 and absf(steer)>.72:
+		apply_torque(global_basis.z*signf(accel.x)*turn_load*clampf(absf(accel.x),0,12)*3450.)
+		if absf(angular_velocity.dot(global_basis.z))>4.5:rollover_lock=2.
 	if arcade and contact>=3 and not hand and speed>3:
 		var lateral=linear_velocity.dot(global_basis.x)
 		apply_central_force(-global_basis.x*mass*clampf(lateral*1.65,-4,4))
@@ -191,7 +210,9 @@ func _physics_process(dt):
 		var limit=grip*(.80 if absf(slip[i])>.28 else 1.)
 		fx=clampf(fx,-limit,limit)
 		var lat_limit=grip*(1.065 if rear else 1.)*sqrt(maxf(.06,1.-pow(fx/maxf(grip,1.),2)*.94))
-		if rear: lat_limit*=lerpf(1.,.22,rear_lock)
+		if rear:
+			lat_limit*=lerpf(1.,.22,rear_lock)
+			if mode==2:lat_limit*=lerpf(1.,.66,smoothstep(18,55,kmh)*maxf(gas,absf(steer)))
 		var a=absf(angle[i])
 		var fy=-lat_limit*tanh(angle[i]*7.6)*(1.-.24*smoothstep(.22,.82,a))
 		fy=clampf(fy,-absf(side)*mass*.18/dt,absf(side)*mass*.18/dt)
