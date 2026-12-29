@@ -43,10 +43,24 @@ func _draw():
 	if game.page:
 		pause_screen()
 		return
+	if game.weather==1:
+		var t=Time.get_ticks_msec()*.001
+		var sweep=sin(t*4.)*.83
+		for i in (84 if game.city.quality else 39):
+			var p=Vector2(fmod(i*373.+30*t,size.x),fmod(i*59.+t*(610+13*(i%9)),size.y))
+			draw_line(p,p+Vector2(-3,15),Color(.76,.88,1.,.34),1.)
+		if car.shell.interior:
+			for i in 2:
+				var pivot=Vector2(size.x*(.24+i*.44),size.y*.73)
+				var end=pivot+Vector2.UP.rotated(sweep)*size.y*.49
+				draw_line(pivot,end,INK,4)
+				draw_line(pivot.lerp(end,.39),end,Color("141921"),8)
 	panel(size.x-99,18,80,29,INK)
 	txt(Vector2(size.x-59,39),"%d FPS"%Engine.get_frames_per_second(),17,AQUA,B,.5)
 	if game.walker.visible:
 		map()
+		pursuit_overlay()
+		if game.walker.stunned>0:txt(center+Vector2(0,80),"DOWN   /   %.1f"%game.walker.stunned,22,ORANGE,B,.5)
 		panel(center.x-230,size.y-72,460,48)
 		var near=game.walker.nearest_ride()!=null
 		txt(Vector2(center.x,size.y-84),"WHEEL   /   "+("PISTOL" if game.walker.armed else "FISTS")+"      LMB   /   ATTACK",16,WHITE,M,.5)
@@ -219,8 +233,15 @@ func pause_screen():
 	var rows=ceili(float(options.size())/cols)
 	var w=cols*337
 	var start=center-Vector2(w*.5,rows*23+22)
+	if game.page==6:
+		start.x-=134
+		var wlk=game.walker
+		var p=center+Vector2(184,0)
+		panel(p.x-116,p.y-220,232,438,INK)
+		preview(wlk,p)
+		txt(p+Vector2(0,-178),"DRIVER   /   01",19,AQUA,B,.5)
 	panel(start.x-24,start.y-77,w+44,rows*46+147,INK)
-	txt(start+Vector2(0,-26),["","PAUSED","FAST TRAVEL","SETTINGS","CONTROLS"][game.page],40,WHITE,B)
+	txt(start+Vector2(0,-26),["","PAUSED","FAST TRAVEL","SETTINGS","CONTROLS","","CHARACTER"][game.page],40,WHITE,B)
 	txt(start+Vector2(w-5,-26),"MERIDIAN    /    02",19,ORANGE,B,1)
 	option_rects.clear()
 	for i in options.size():
@@ -255,6 +276,7 @@ func pursuit_overlay():
 			for k in 10:points.append(Vector2(center.x+(j-2)*35,40)+Vector2.UP.rotated(k*PI/5)*(14 if k%2==0 else 6))
 			draw_colored_polygon(points,ORANGE if j<cops.stars else Color("49505c"))
 		var label="PURSUIT     %d m    /    %d m"%[cops.closest,cops.radius]
+		if cops.block_point!=null:label="ROADBLOCK    /    %d m"%game.focus().distance_to(cops.block_point)
 		if cops.lost>.25:label="SEARCHING     /     %.1f s"%(8.-cops.lost)
 		if cops.arrest>0:
 			label="ARREST IN    %.1f s"%(4.-cops.arrest)
@@ -311,3 +333,35 @@ func atlas():
 	txt(Vector2(x,427),"RIGHT CLICK    Clear",19,WHITE)
 	txt(Vector2(x,457),"M   /   ESC    Return",19,WHITE)
 	txt(Vector2(x,535),"FINES    $%d"%game.traffic.police.fines,20,DIM,B)
+
+var portrait
+var mannequin
+var cached_look=[]
+func preview(w,p):
+	if not portrait:
+		portrait=SubViewport.new()
+		portrait.size=Vector2i(430,744)
+		portrait.own_world_3d=true
+		portrait.transparent_bg=true
+		portrait.render_target_update_mode=SubViewport.UPDATE_DISABLED
+		add_child(portrait)
+		var cam=Camera3D.new()
+		cam.projection=Camera3D.PROJECTION_ORTHOGONAL
+		cam.size=2.19
+		cam.position=Vector3(0,.96,4.)
+		portrait.add_child(cam)
+		cam.current=true
+		for side in [-1,1]:
+			var sun=DirectionalLight3D.new()
+			sun.rotation_degrees=Vector3(-32,side*46,0)
+			sun.light_energy=1.28 if side==1 else .63
+			portrait.add_child(sun)
+		mannequin=MultiMeshInstance3D.new()
+		portrait.add_child(mannequin)
+	if cached_look!=w.look:
+		cached_look=w.look.duplicate()
+		mannequin.multimesh=game.traffic.crowd.single(w.colors)
+		mannequin.scale=w.avatar.scale
+		game.traffic.crowd.pose_person(0,Transform3D(Basis(Vector3.UP,PI-.24),Vector3.ZERO),w.look[0],1,.18,0.,mannequin.multimesh)
+		portrait.render_target_update_mode=SubViewport.UPDATE_ONCE
+	draw_texture_rect(portrait.get_texture(),Rect2(p-Vector2(107,162),Vector2(215,372)),false)

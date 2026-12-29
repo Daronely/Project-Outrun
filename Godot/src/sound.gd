@@ -37,7 +37,7 @@ func voice(kind):
 			var catch=smoothstep(.42,.55,sec)
 			v=((.32*spin+.23*low)*(.74+.26*churn)*(1.-catch)+catch*(.43*sin(t*53.+t*t*2)+.18*sin(t*106.)+.22*low)+low*maxf(0,1-sec*34))*(1.-smoothstep(.72,1.,sec))
 		if kind==4:v=.36*sin(785*t-194*cos(t))+.094*sin(1570*t-388*cos(t))
-		if kind>=6:
+		if kind>=6 and kind<10:
 			var sec=i/22050.
 			var decay=[44.,115.,23.,17.][kind-6]
 			var freq=[142.,1130.,83.,61.][kind-6]
@@ -45,6 +45,7 @@ func voice(kind):
 			v=(.55*low+.4*sin(freq*t))*exp(-decay*sec)
 			if kind==6 and tail>0:v+=.45*sin(620*t)*exp(-tail*58.)
 			if kind==9:v+=rng.randf_range(-.74,.74)*exp(-sec*28.)
+		if kind==10:v=(.31*sin(t*405)+.28*sin(t*506))*smoothstep(0.,.019,i/22050.)*(1.-smoothstep(.32,.43,i/22050.))
 		data.encode_s16(i*2,clampi(int(v*31000),-32767,32767))
 	wav.mix_rate=22050
 	wav.format=AudioStreamWAV.FORMAT_16_BITS
@@ -60,30 +61,61 @@ var radio=AudioStreamPlayer.new()
 var station=-1
 var tracks=[preload("res://radio0.ogg"),preload("res://radio1.ogg")]
 var effects=[]
+var gasp=AudioStreamPlayer3D.new()
 var previous_gear=1
 var headlights=false
 
+var titles=["NIGHT EXPRESS","SUNLIT BOULEVARD"]
+func load_folder():
+	var path=ProjectSettings.globalize_path("user://Radio")
+	DirAccess.make_dir_recursive_absolute(path)
+	var files=DirAccess.get_files_at(path)
+	files.sort()
+	var custom=[]
+	var names=[]
+	var total=0
+	for file in files:
+		if custom.size()>=10:break
+		var full=path.path_join(file)
+		var ext=file.get_extension().to_lower()
+		if ext not in ["ogg","mp3"]:continue
+		var source=FileAccess.open(full,FileAccess.READ)
+		if not source or source.get_length()>24000000 or source.get_length()+total>120000000:continue
+		var clip=AudioStreamMP3.load_from_file(full) if ext=="mp3" else AudioStreamOggVorbis.load_from_file(full)
+		if clip and clip.get_length()>0:
+			total+=source.get_length()
+			custom.append(clip)
+			names.append(file.get_basename().left(35))
+	if custom.size():
+		tracks=custom
+		titles=names
+
 func next_track():
-	station=(station+2)%3-1
+	station=(station+2)%(tracks.size()+1)-1
 	radio.stop()
 	if station<0:return "RADIO   /   OFF"
 	radio.stream=tracks[station]
 	radio.volume_db=linear_to_db(maxf(.0001,music_level*.48))
 	radio.play()
-	return ["NIGHT EXPRESS","SUNLIT BOULEVARD"][station]
+	return titles[station]
 
 func effect(index):
 	effects[index].volume_db=linear_to_db(maxf(.0001,volume*.9))
 	effects[index].play()
 
 func _ready():
+	if not get_parent().sim:load_folder()
 	add_child(radio)
+	add_child(gasp)
+	gasp.stream=preload("res://gasp.ogg")
+	gasp.unit_size=4
+	gasp.max_distance=20
 	radio.finished.connect(func():
 		if station>=0:
-			station=1-station
+			station=(station+1)%tracks.size()
 			radio.stream=tracks[station]
 			radio.play())
-	for i in range(6,10):
+	for i in range(6,11):
 		var s=voice(i)
 		s.stop()
 		s.stream.loop_mode=AudioStreamWAV.LOOP_DISABLED

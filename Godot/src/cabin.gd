@@ -103,14 +103,14 @@ func mirror(side):
 	var p=Vector3(.013,.754,-.493) if rear else Vector3(.956*side,.474,-.555)
 	var size=Vector2(.262,.073) if rear else Vector2(.185,.085)
 	var view=SubViewport.new()
-	view.size=Vector2i(320,90) if rear else Vector2i(176,82)
+	view.size=Vector2i(256,72) if rear else Vector2i(144,66)
 	view.render_target_update_mode=SubViewport.UPDATE_DISABLED
 	add_child(view)
 	var camera=Camera3D.new()
 	camera.cull_mask=1
 	camera.environment=car.get_parent().rig.environment
 	camera.fov=27 if rear else 44
-	camera.far=215
+	camera.far=146
 	camera.near=.1
 	view.add_child(camera)
 	camera.current=true
@@ -130,7 +130,7 @@ func build(owner_car,body):
 	shell=body
 	accent=Color(car.profile[5])
 	trim=Color(car.profile[6])
-	var variant=car.variant
+	var variant=car.profile[4]
 	var style=variant%3
 	# Padded dash, double seam and brushed-metal divider.
 	box(self,Vector3(0,.241,-.627),Vector3(1.59,.316,.39),CHARCOAL)
@@ -156,7 +156,7 @@ func build(owner_car,body):
 		box(self,Vector3(side*.71,.59,1.12),Vector3(.09,.47,.18),CHARCOAL).rotation.x=-.36
 	box(self,Vector3(.439,.307,-.424),Vector3(.497,.015,.022),ALLOY)
 	box(self,Vector3(.439,.326,-.421),Vector3(.497,.006,.02),accent)
-	for i in 32:box(self,Vector3(.21+i*.014,.365,-.421),Vector3(.007,.0018,.002),LEATHER)
+	for i in 16:box(self,Vector3(.21+i*.028,.365,-.421),Vector3(.007,.0018,.002),LEATHER)
 	screen(Vector3(-.386,.387,-.349),Vector2(.349,.127),false)
 	screen(Vector3(.017,.371,-.361),Vector2(.295-.009*(variant%4),.112),true)
 	for x in [-.637,.304,.555]:
@@ -190,14 +190,15 @@ func build(owner_car,body):
 	wheel.position=Vector3(-.386,.318,-.254)
 	ring(wheel,Vector3.ZERO,.162,.017,BLACK)
 	ring(wheel,Vector3(0,0,.011),.152,.0023,trim)
-	for i in 54:
-		var a=TAU*i/54
+	for i in 28:
+		var a=TAU*i/28
 		box(wheel,Vector3(.153*cos(a),.153*sin(a),.014),Vector3(.002,.008,.002),LEATHER).rotation.z=a
 	box(wheel,Vector3(0,.162,0),Vector3(.016,.036,.038),accent)
 	for side in [-1,1]:
 		box(wheel,Vector3(side*.102,0,0),Vector3(.11,.048,.025),CHARCOAL).rotation.z=side*.11
 		box(wheel,Vector3(side*.099,-.023,.013),Vector3(.092,.007,.01),ALLOY).rotation.z=side*.14
 		box(wheel,Vector3(side*.116,.038,-.039),Vector3(.026,.106,.011),ALLOY)
+		box(wheel,Vector3(side*.11,.014,.027),Vector3(.064,.034,.01),trim)
 		for j in 3:oval(wheel,Vector3(side*(.068+j*.019),.004,.016),Vector3(.012,.012,.006),ALLOY)
 		var spread=.019+variant%4*.012
 		box(wheel,Vector3(side*spread,-.094,0),Vector3(.017,.131,.021),ALLOY).rotation.z=side*spread*3
@@ -220,10 +221,13 @@ func build_hand(side):
 	oval(hand,Vector3.ZERO,Vector3(.079,.101,.063),trim)
 	oval(hand,Vector3(side*.009,0,.021),Vector3(.055,.073,.028),LEATHER)
 	for i in 4:
-		var y=.034-.022*i
-		oval(hand,Vector3(-side*.008,y,-.021),Vector3([.064,.071,.066,.055][i],.020,.028),trim).rotation.y=-side*.34
-		oval(hand,Vector3(-side*(.033-.002*i),y,-.037),Vector3(.021,.019,.035),LEATHER).rotation.y=side*.22
-	oval(hand,Vector3(-side*.036,.012,.007),Vector3(.032,.077,.034),trim).rotation.z=-side*.67
+		var y=.033-.021*i
+		var reach=[.028,.032,.029,.023][i]
+		oval(hand,Vector3(side*.012,y,-.012),Vector3(.027,.019,.042),LEATHER).rotation.y=side*.38
+		oval(hand,Vector3(-side*.008,y,-.032),Vector3(reach*1.49,.018,.021),trim).rotation.y=-side*.24
+		oval(hand,Vector3(-side*reach,y,-.022),Vector3(.019,.017,.031),LEATHER).rotation.y=-side*.53
+	oval(hand,Vector3(-side*.033,.008,.014),Vector3(.029,.059,.029),trim).rotation.z=-side*.77
+	oval(hand,Vector3(-side*.052,.024,.002),Vector3(.021,.032,.029),LEATHER).rotation.x=-.65
 	for i in 3:box(hand,Vector3(side*.004,.02-i*.012,.035),Vector3(.03,.003,.003),accent)
 	var arm=Node3D.new()
 	add_child(arm)

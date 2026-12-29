@@ -379,6 +379,7 @@ func run():
 	root.recover()
 
 	await street_tests()
+	await update28()
 	root.stats=true
 	root.debug=true
 	await ticks(2)
@@ -407,6 +408,13 @@ func advanced():
 	await stage(0)
 	c=traffic.fleet[1]
 	c.dir=Vector3.FORWARD
+	# Exercise the curve in an empty junction, independent of the live queue.
+	for other in traffic.fleet:
+		if other.id!=c.id:other.node.position=Vector3(220,0,220+other.id*2)
+	c.turn=null
+	c.speed=6.
+	c.offset=1.8
+	c.lane=1.8
 	c.node.position=Vector3(1.8,0,12)
 	c.junction=Vector3.ZERO
 	c.choice=1
@@ -527,6 +535,9 @@ func street_tests():
 	verify(w.visible and w.approach!=null and not w.boarding,"walk to bike before mounting")
 	await ticks(130)
 	verify(car.bike and not w.visible and car.shell.rims.size()==2,"mount traffic motorcycle",car.position)
+	car.shell.cockpit(true)
+	verify(car.shell.instrument.visible and car.shell.parked.visible and not car.shell.bike_body.visible,"bike cockpit has one rider view")
+	car.shell.cockpit(false)
 	car.box.running=true
 	car.hand=false
 	car.brake=0
@@ -558,6 +569,8 @@ func street_tests():
 	press(KEY_F)
 	await ticks(153)
 	verify(car.borrowed==2 and not w.visible and not c.active,"enter stopped fastback")
+	verify(not car.shell.bumpers[1].visible and not car.shell.bumpers[-1].visible,"borrowed body excludes stock bumpers")
+	verify(is_equal_approx(car.get_child(0).shape.size.z,traffic.models.SPECS[2][3]) and car.shell.panels[0].mesh.get_aabb().size.z>4.65,"retain original fastback dimensions")
 	for model in 40:
 		if model in [0,8,12,17,20,27]:continue
 		car.choose_vehicle(0,model)
@@ -570,4 +583,100 @@ func street_tests():
 	car.choose_vehicle(0)
 	traffic.set_physics_process(true)
 	traffic.level=0
+	root.recover()
+
+func update28():
+	var t=root.traffic
+	var w=root.walker
+	t.level=0
+	root.menu(6)
+	var face=w.look[0]
+	root.choose(0)
+	verify(w.look[0]!=face,"custom face cycles")
+	root.choose(6)
+	root.menu(0)
+	for i in [0,1]:
+		var y=i*4.
+		var sign=1 if i==0 else -1
+		var point=Vector3(-1570-sign*56,y,234+sign*21)
+		car.choose_vehicle(0)
+		car.spawn(point,-sign*PI*.5)
+		car.box.manual=false
+		car.box.running=true
+		car.hand=false
+		car.gas=0
+		await ticks(55)
+		car.linear_velocity=Vector3.RIGHT*sign*12.
+		for frame in 1100:
+			car.gas=.25 if car.kmh<38 else 0.
+			await get_tree().physics_frame
+			if (car.position.x+1570)*sign>39:break
+		verify((car.position.x+1570)*sign>37 and absf(car.position.y-y-4.51)<.22,"drive dock ramp "+str(i+1),car.position)
+	car.gas=0
+	await stage(0)
+	for id in range(30,40):
+		car.choose_vehicle(0,id)
+		car.spawn(Vector3(3,0,74),0)
+		car.box.running=true
+		car.box.manual=false
+		car.gas=.72
+		await ticks(152)
+		car.steer=.64
+		await ticks(64)
+		verify(car.contact==2 and car.basis.y.y>.70 and absf(car.moto.lean)>.17 and car.kmh>12,"two wheel turn "+str(id),[car.kmh,car.basis.y.y])
+		car.steer=0
+	car.choose_vehicle(0)
+	await stage(0)
+	t.level=2
+	t.enabled=true
+	t.rebuild()
+	t.set_physics_process(false)
+	for c in t.fleet:
+		c.active=false
+		c.node.collision_layer=0
+	var at=Vector3(0,0,63)
+	var bike=t.fleet[30]
+	bike.dir=Vector3.FORWARD
+	t.activate(bike,at,0.)
+	t.bullet({"collider":bike.node,"position":at+Vector3.UP*1.35},Vector3.LEFT)
+	verify(bike.empty and bike.active and bike.speed==0 and bike.node.get_child(0).mesh!=t.designs[30],"rider ejected and bike retained")
+	var sedan=t.fleet[2]
+	sedan.dir=Vector3.FORWARD
+	t.activate(sedan,at+Vector3.RIGHT*7.,0.)
+	t.bullet({"collider":sedan.node,"position":sedan.node.position+Vector3.UP*1.15},Vector3.LEFT)
+	verify(sedan.broken and sedan.node.get_child(0).mesh!=t.designs[2],"traffic glazing shatters")
+	press(KEY_F)
+	await ticks(85)
+	w.position=Vector3(-4,.02,55)
+	var patrol=t.fleet[0]
+	patrol.dir=Vector3.BACK
+	t.activate(patrol,w.position+Vector3.FORWARD*12.,0.)
+	t.police.immunity=0
+	t.police.gunshot(w.position)
+	t.police.step(.1)
+	verify(t.police.stars==2 and t.police.last_seen.distance_to(w.position)<.2 and t.police.officer.visible,"patrol targets walker after gunfire")
+	press(KEY_B)
+	verify(w.visible and t.police.stars==2,"recovery cannot clear pursuit")
+	for i in 18:t.police.step(.1)
+	verify(w.stunned>0 and not w.armed,"officer disables armed suspect")
+	t.crowd.alarm(t.crowd.people[0][8],15)
+	verify(t.crowd.frightened>0,"civilian danger response")
+	t.crowd.fall(0,Vector3.RIGHT*6,Vector3.ZERO,1)
+	verify(t.crowd.last_bone==1,"localized head impulse")
+	var medic=t.fleet[20]
+	medic.dir=Vector3.FORWARD
+	t.activate(medic,at+Vector3.BACK*29.,10.)
+	t.impact(sedan)
+	verify(t.responder!=null and t.emergency_time>0,"dispatch ambulance")
+	root.weather=1
+	root.lighting_clock=1.
+	root.daylight(.01)
+	verify(root.city.asphalt.roughness<.4,"wet asphalt")
+	root.weather=2
+	root.lighting_clock=1.
+	root.daylight(.01)
+	verify(root.rig.environment.fog_density>.008,"fog")
+	root.weather=0
+	t.set_physics_process(true)
+	t.level=0
 	root.recover()

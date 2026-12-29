@@ -2,6 +2,17 @@ extends CharacterBody3D
 var yaw=0.
 var pitch=0.
 var first=false
+var look=[2,1,1,2,2,0]
+const OPTIONS=["Face","Build","Height","Skin","Jacket","Hair"]
+const SIZES=[5,4,4,5,10,6]
+var colors=[]
+func customize():
+	var crew=get_parent().traffic.crowd
+	colors=crew.catalog[look[4]].duplicate()
+	for j in [1,16,17]:colors[j]=crew.catalog[look[3]][1]
+	for j in [2,9,22]:colors[j]=crew.catalog[look[5]][2]
+	for i in colors.size():avatar.multimesh.set_instance_color(i,colors[i])
+	avatar.scale=Vector3(.88+.08*look[1],.94+.04*look[2],.91+.06*look[1])
 var gait=0.
 var avatar=MultiMeshInstance3D.new()
 var capsule=CollisionShape3D.new()
@@ -22,7 +33,7 @@ func _ready():
 	avatar.multimesh.use_colors=true
 	avatar.multimesh.mesh=get_parent().traffic.crowd.batch.multimesh.mesh
 	avatar.multimesh.instance_count=get_parent().traffic.crowd.PARTS
-	for i in avatar.multimesh.instance_count:avatar.multimesh.set_instance_color(i,get_parent().traffic.crowd.catalog[2][i])
+	customize()
 	park()
 
 func end_fall():
@@ -30,7 +41,15 @@ func end_fall():
 	trunk=null
 	avatar.show()
 
+var kmh:float:
+	get:return velocity.length()*3.6
+var speed:float:
+	get:return velocity.length()
+var stunned=0.
+var threat_timer=0.
 func park():
+	stunned=0.
+	armed=false
 	end_fall()
 	cancel_approach()
 	strike=0.
@@ -45,7 +64,7 @@ func park():
 
 func exit_car(car):
 	first=get_parent().rig.inside
-	avatar.multimesh.set_instance_color(0,get_parent().traffic.crowd.catalog[2][0])
+	customize()
 	if car.basis.y.y<.45:return false
 	var space=get_world_3d().direct_space_state
 	for side in [-1,1]:
@@ -120,13 +139,14 @@ func cancel_approach():
 	approach=null
 
 func board(car):
-	if roll>0 or boarding or entry>0 or not is_on_floor():return
+	if stunned>0 or roll>0 or boarding or entry>0 or not is_on_floor():return
 	cancel_approach()
 	approach=nearest_ride()
 	if approach==null:return
 	var target=car if approach is Node3D else approach.node
 	if approach is Dictionary:
 		approach.reserved=true
+		if approach.model>=30 and not approach.empty:get_parent().traffic.dismount(approach)
 		approach.speed=0.
 	exit_side=1 if target.to_local(position).x>0 else -1
 	timeout=4.
@@ -141,7 +161,7 @@ func toward_door(car,dt):
 	var target=car if approach is Node3D else approach.node
 	var bike=car.bike if approach is Node3D else approach.model>=30
 	var local=target.to_local(position)
-	var side=exit_side*(.95 if bike else 1.72)
+	var side=exit_side*(.95 if bike else maxf(1.72,target.get_child(0).shape.size.x*.5+.58 if target==car else 1.72))
 	var goal=Vector3(side,local.y,.14)
 	if absf(local.x)<absf(side)-.09 and absf(local.z)>1.05:goal.z=local.z
 	var step=target.basis*(goal-local)
@@ -152,8 +172,10 @@ func toward_door(car,dt):
 	if hit and hit.collider!=target:
 		cancel_approach()
 		return Vector3.ZERO
+	var broken_window=false
 	if approach is Dictionary:
 		var c=approach
+		broken_window=c.get("broken",false)
 		c.active=false
 		c.node.hide()
 		c.node.collision_layer=0
@@ -164,13 +186,16 @@ func toward_door(car,dt):
 		car.brake=1.
 	cancel_approach()
 	rotation.y=car.rotation.y
-	car.shell.open_door(exit_side)
+	if car.bike:car.shell.cockpit(true);car.shell.instrument.hide()
+	else:
+		if car.borrowed>=0 and broken_window:car.shell.glass.hide()
+		car.shell.open_door(exit_side)
 	boarding=true
 	entry=.66
 	return Vector3.ZERO
 
 func attack(cam):
-	if strike>0 or roll>0 or boarding or approach!=null:return
+	if stunned>0 or entry>0 or strike>0 or roll>0 or boarding or approach!=null:return
 	strike=.34 if armed else .46
 	var crowd=get_parent().traffic.crowd
 	var start=position+Vector3.UP*(1.36-.49*blend)
@@ -180,7 +205,10 @@ func attack(cam):
 		var stop=get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(cam.global_position,sight,23))
 		aim=((stop.position if stop else sight)-start).normalized()
 	var reach=64. if armed else 1.65
+	# Aim from the camera, with a second visibility check at the hand.
+	if armed and first and cam.global_position.distance_to(position)<2.2:start=cam.global_position
 	var best=-1
+	var bone=0
 	var ray=PhysicsRayQueryParameters3D.create(start,start+aim*reach,23)
 	var wall=get_world_3d().direct_space_state.intersect_ray(ray)
 	if wall:reach=start.distance_to(wall.position)
@@ -194,9 +222,14 @@ func attack(cam):
 		if absf(miss.y)>.92 or Vector2(miss.x,miss.z).length()>(.4 if armed else .72):continue
 		if get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(start,start+delta,23)):continue
 		best=i
+		bone=1 if miss.y<-.42 else (5 if miss.y>.32 else 0)
 		reach=along
 	get_parent().audio.effect(3 if armed else 2)
-	if best>=0:crowd.fall(best,aim*(9 if armed else 4))
+	if best>=0:crowd.fall(best,aim*(9 if armed else 4),Vector3.ZERO,bone)
+	elif armed and wall:get_parent().traffic.bullet(wall,aim)
+	if armed:
+		crowd.alarm(position,48.)
+		get_parent().traffic.police.gunshot(position)
 
 func tumble(v):
 	cancel_approach()
@@ -226,6 +259,15 @@ func step_curb(dt):
 		position.y=hit.position.y+.003
 
 func walk(dt,axis):
+	stunned=maxf(0,stunned-dt)
+	if stunned>0:
+		axis=Vector2.ZERO
+		jump=false
+		armed=false
+	threat_timer-=dt
+	if armed and threat_timer<=0:
+		get_parent().traffic.crowd.alarm(position,14.,-get_parent().rig.global_basis.z)
+		threat_timer=.24
 	if is_instance_valid(trunk):
 		roll=maxf(.01,roll-dt)
 		var floor_hit=get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(trunk.position+Vector3.UP*.1,trunk.position-Vector3.UP*2.,1))
@@ -307,25 +349,28 @@ func walk(dt,axis):
 	var crowd=get_parent().traffic.crowd
 	var lean=smoothstep(0,.47,roll)
 	var pose=Transform3D.IDENTITY
-	var boarding_mix=smoothstep(.15,.64,.66-entry if boarding else entry)
+	var boarding_mix=smoothstep(.10,.61,.66-entry if boarding else entry)
 	pose.origin.x=-exit_side*boarding_mix*(.94 if get_parent().car.bike else 1.27)
-	pose.origin.y=.35*lean+.24*boarding_mix
+	pose.origin.y=.35*lean+.24*boarding_mix+.12*sin(PI*boarding_mix)
 	pose.basis=Basis(Vector3.RIGHT,lean*(-PI*.5+TAU*smoothstep(.52,1.66,roll)))*Basis(Vector3.UP,.27*sin(roll*5.)*lean)
 	pose.basis=pose.basis.scaled_local(Vector3(1.,1.-.25*boarding_mix,1.))
 	var stride=sin(gait)*minf(1.,speed_blend*.68)
 	var air=not is_on_floor() or roll>.55
-	crowd.pose_person(0,pose,2,19 if speed_blend>3. else 1,stride,gait,avatar.multimesh,air,blend)
+	crowd.pose_person(0,pose,look[0],19 if speed_blend>3. else 1,stride,gait,avatar.multimesh,air,maxf(blend,boarding_mix*.86))
 	if (armed or strike>0) and roll<=0 and not boarding:
-		var extension=.64 if armed else .34+.34*sin(PI*strike/.46)
+		var extension=(.49 if first else .64) if armed else .34+.34*sin(PI*strike/.46)
 		var rot=Basis(Vector3.UP,yaw-rotation.y)*Basis(Vector3.RIGHT,pitch)
-		var shoulder=Vector3(.211,1.36-.49*blend,0)
+		var shoulder=Vector3(.176,1.39-.56*blend,0)
+		if first:
+			shoulder=Vector3(0,1.60-.59*blend,-.21)+rot*Vector3(.148,-.17,0)
+			shoulder.x/=avatar.scale.x
 		var fist=shoulder+rot*Vector3(0,.03,-extension)
 		for j in [4,27,17]:
 			var length=.12 if j==17 else extension*.51
 			var fraction=1. if j==17 else (.25 if j==4 else .75)
 			avatar.multimesh.set_instance_transform(j,Transform3D(rot.scaled_local(Vector3(.11,.12,length)),shoulder.lerp(fist,fraction)))
 		for j in [18,19]:
-			var size=Vector3(.055,.078,.25) if j==18 else Vector3(.052,.15,.062)
+			var size=Vector3(.062,.079,.26) if j==18 else Vector3(.052,.15,.062)
 			var at=fist+rot*(Vector3(0,.083,-.075) if j==18 else Vector3(0,.02,0))
 			avatar.multimesh.set_instance_transform(j,Transform3D(rot.scaled_local(size if armed else Vector3.ZERO),at))
 			avatar.multimesh.set_instance_color(j,Color("282b30"))
@@ -337,7 +382,7 @@ func follow(cam):
 	cam.set_cull_mask_value(3,true)
 	avatar.visible=not is_instance_valid(trunk)
 	var bob=sin(gait*2)*minf(.042,speed_blend*.008)
-	var head=get_global_transform_interpolated().origin+Vector3.UP*(1.63-.59*blend+bob-bounce-.73*smoothstep(0,.5,roll))
+	var head=get_global_transform_interpolated().origin+Vector3.UP*((1.63-.59*blend)*avatar.scale.y+bob-bounce-.73*smoothstep(0,.5,roll))
 	var rot=Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,pitch)
 	cam.fov=lerpf(cam.fov,(74. if first else 66.)+minf(6,speed_blend),.16)
 	var pos=head-Basis(Vector3.UP,yaw).z*.21

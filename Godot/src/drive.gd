@@ -30,6 +30,9 @@ var sim=false
 var args=OS.get_cmdline_user_args()
 var frame=0
 var old_launcher=false
+var weather=0
+var signal_mode=0
+var designer_start=false
 
 func _ready():
 	process_mode=Node.PROCESS_MODE_ALWAYS
@@ -38,6 +41,10 @@ func _ready():
 	Engine.max_fps=144
 	sim="test" in args or "smoke" in args or "lap" in args
 	if not sim:cfg.load("user://meridian.cfg")
+	designer_start=not sim and args.has("self-update") and not cfg.has_section_key("character","done")
+	for i in walker.look.size():
+		walker.look[i]=clampi(cfg.get_value("character",walker.OPTIONS[i],walker.look[i]),0,walker.SIZES[i]-1)
+	weather=clampi(cfg.get_value("config","weather",0),0,2)
 	if cfg.has_section_key("keys","Motor audio"):
 		cfg.set_value("keys","Ignition",cfg.get_value("keys","Motor audio"))
 		cfg.erase_section_key("keys","Motor audio")
@@ -93,6 +100,7 @@ func _ready():
 	car.steering_assist=cfg.get_value("assist","steer",true)
 	car.box.auto_clutch=cfg.get_value("assist","clutch_v3",false)
 	audio.music_level=cfg.get_value("config","music",.6)
+	if designer_start:menu(6)
 	if "lap" in args:car.box.ignition(false)
 	rig.response=clampi(cfg.get_value("config","response",1),0,2)
 	for arg in args:
@@ -141,6 +149,7 @@ func _ready():
 	traffic.city=city
 	add_child(traffic)
 	add_child(walker)
+	add_child(preload("res://src/lights.gd").new())
 	add_child(tracks)
 	rig.car=car
 	add_child(rig)
@@ -180,6 +189,7 @@ func _ready():
 		car.box.ignition(false)
 		traffic.police.escalate(3)
 		fade=0.
+	if designer_start:menu(6)
 	if "lap" in args:
 		add_child(preload("res://src/lap.gd").new())
 	if "test" in args or "smoke" in args:
@@ -191,6 +201,8 @@ func quality():
 	city.stream(car.position,true)
 
 func save():
+	cfg.set_value("config","weather",weather)
+	for i in walker.look.size():cfg.set_value("character",walker.OPTIONS[i],walker.look[i])
 	for k in keys: cfg.set_value("keys",k,keys[k])
 	cfg.set_value("config","traffic",traffic.level)
 	cfg.set_value("config","mode",car.mode)
@@ -226,8 +238,8 @@ func travel(i,race=false):
 	safe=Vector3(loc[1],0,loc[2])
 	safe_yaw=deg_to_rad(loc[3])
 	recover()
-	tip=loc[0].to_upper()
-	fade=2.
+	tip="P1   /   STRAIGHT UP TO P2   /   TURN LEFT TWICE FOR P3" if i==14 else loc[0].to_upper()
+	fade=6. if i==14 else 2.
 	menu(0)
 
 func focus():
@@ -298,13 +310,18 @@ func entries():
 	match page:
 		1:return ["Resume","Start / restart circuit","Free drive","Fast travel","Settings","Controls","Quit"]
 		2:return city.SITES.map(func(s):return s[0])
-		3:return ["Traction control     "+toggle(car.tcs),"Anti-lock brakes     "+toggle(car.abs_on),"Countersteer     "+toggle(car.counter),"Speed steering     "+toggle(car.steering_assist),"Auto clutch     "+toggle(car.box.auto_clutch),"Graphics     "+("HIGH" if city.quality else "LOW"),"Driving audio     %d%%"%roundi(audio.volume*100),"Cabin FOV     %d"%rig.cockpit_fov,"Fullscreen     "+toggle(DisplayServer.window_get_mode()==3),"Music     %d%%"%roundi(audio.music_level*100),"Camera     "+rig.MODES[rig.response],"Traffic     "+traffic.LEVELS[traffic.level],"Driving     "+car.MODES[car.mode],"Gearbox     "+("Manual" if car.box.manual else "Automatic"),"Back"]
+		3:return ["Traction control     "+toggle(car.tcs),"Anti-lock brakes     "+toggle(car.abs_on),"Countersteer     "+toggle(car.counter),"Speed steering     "+toggle(car.steering_assist),"Auto clutch     "+toggle(car.box.auto_clutch),"Graphics     "+("HIGH" if city.quality else "LOW"),"Driving audio     %d%%"%roundi(audio.volume*100),"Cabin FOV     %d"%rig.cockpit_fov,"Fullscreen     "+toggle(DisplayServer.window_get_mode()==3),"Music     %d%%"%roundi(audio.music_level*100),"Camera     "+rig.MODES[rig.response],"Traffic     "+traffic.LEVELS[traffic.level],"Driving     "+car.MODES[car.mode],"Gearbox     "+("Manual" if car.box.manual else "Automatic"),"Character","Weather     "+["Clear","Rain","Fog"][weather],"Radio folder","Back"]
+		6:
+			var options=[]
+			for i in walker.look.size():options.append(walker.OPTIONS[i]+"     "+str(walker.look[i]+1))
+			return options+["Drive" if designer_start else "Save & back"]
 		4:return keys.keys()+["Defaults","Back"]
 	return []
 
 func toggle(b):return "ON" if b else "OFF"
 
 func choose(i):
+	if traffic.police.stars and ((page==1 and i in [1,2,3]) or (page==3 and i==11)):return
 	match page:
 		1:
 			match i:
@@ -334,8 +351,21 @@ func choose(i):
 					traffic.rebuild()
 				12:car.mode=(car.mode+1)%3
 				13:change_gearbox()
-				14:menu(1)
+				14:menu(6)
+				15:weather=(weather+1)%3;lighting_clock=1.
+				16:OS.shell_open(ProjectSettings.globalize_path("user://Radio"))
+				17:menu(1)
 			save()
+		6:
+			if i<walker.look.size():
+				walker.look[i]=(walker.look[i]+1)%walker.SIZES[i]
+				walker.customize()
+			else:
+				cfg.set_value("character","done",true)
+				menu(0 if designer_start else 3)
+				designer_start=false
+			save()
+			hud.queue_redraw()
 		4:
 			if i==keys.size():keys=BIND.duplicate()
 			elif i>keys.size():menu(1)
@@ -345,7 +375,7 @@ func change_gearbox():
 	car.box.manual=not car.box.manual
 	car.box.hold=0.
 	if car.box.manual and absf(car.speed)<.6:car.box.gear=0
-	tip="Manual    /    Alt + Shift or Ctrl" if car.box.manual else "Automatic"
+	tip="Manual    /    Alt + E or Q" if car.box.manual else "Automatic"
 	fade=3.
 	save()
 
@@ -360,7 +390,9 @@ func handle_input(e):
 		else:hud.mouse(e.position,false)
 		return
 	if not page and walker.visible and e is InputEventMouseButton and e.pressed:
-		if e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:walker.armed=not walker.armed
+		if e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN] and walker.stunned<=0:
+			walker.armed=not walker.armed
+			walker.strike=0.
 		if e.button_index==MOUSE_BUTTON_LEFT:walker.attack(rig)
 		return
 	if page==5 and e is InputEventMouseButton and e.pressed:
@@ -391,7 +423,8 @@ func handle_input(e):
 		menu(5)
 		return
 	if code==KEY_ESCAPE or code==keys.Pause or pad==JOY_BUTTON_START or (page and pad==JOY_BUTTON_B):
-		menu(0 if page==1 else 1)
+		if page==6:choose(walker.look.size())
+		else:menu(0 if page==1 else 1)
 		return
 	if page:
 		if page==1 and old_launcher and code==KEY_F5:
@@ -408,6 +441,17 @@ func handle_input(e):
 		elif code==KEY_F3 and page==2:menu(0)
 		return
 	var k=keys.find_key(code) if code!=-1 else PAD.find_key(pad)
+	if traffic.police.stars and (k in ["Travel","Recover","Circuit"] or code==KEY_F4):
+		tip="Unavailable during pursuit"
+		fade=2.
+		return
+	if not walker.visible and not k:
+		if code==KEY_H:
+			audio.effect(4)
+			traffic.crowd.alarm(car.position,17.)
+		if code in [KEY_Z,KEY_X,KEY_J]:
+			var choice={KEY_Z:-1,KEY_X:1,KEY_J:2}[code]
+			signal_mode=0 if signal_mode==choice else choice
 	if code==KEY_F4 and not walker.visible and next<0:
 		if car.kmh<2:
 			car.choose_vehicle((car.variant+1)%car.FLEET.size())
@@ -484,6 +528,10 @@ func daylight(dt):
 	sky.ground_horizon_color=sky.sky_horizon_color
 	env.fog_light_color=sky.sky_horizon_color
 	env.fog_density=.00148+.00088*(1.-daylight_level)
+	if weather==2:env.fog_density=.009
+	elif weather==1:env.fog_density+=.0016
+	city.asphalt.roughness=.28 if weather==1 else .91
+	city.asphalt.albedo_color=city.ROAD.darkened(.24 if weather==1 else 0.)
 	var night=daylight_level<.34
 	if night and not was_dark:car.shell.set_lights(true)
 	if was_dark and not night:car.shell.set_lights(false)

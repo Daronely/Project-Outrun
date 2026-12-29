@@ -74,6 +74,7 @@ func loft(rows,col):
 func box(x,y,z,w,h,l,col):
 	loft([[z-l*.5,w,w,y-h*.5,y+h*.5],[z+l*.5,w,w,y-h*.5,y+h*.5]],col)
 
+var coat_color=null
 var rider=true
 var axles={}
 func axle(i):
@@ -131,6 +132,9 @@ func bike(i,s,col):
 	box(0,h,.574,.273,.075,.09,Color.RED)
 	for side in [-1,1]:
 		rod(Vector3(side*.14,h*.5,.014),Vector3(side*.18,h*.483,l*.38),.093,TRIM)
+		box(side*.29,bars.y+.01,bars.z,.124,.069,.079,DARK)
+		rod(bars+Vector3(side*.22,0,0),bars+Vector3(side*.33,.17,-.09),.021,TRIM)
+		box(side*.33,bars.y+.17,bars.z-.09,.147,.079,.04,TRIM)
 		if not rider:continue
 		var knee=Vector3(side*.235,h-.153,-.18)
 		var foot=Vector3(side*.208,h-.463,.077)
@@ -141,12 +145,12 @@ func bike(i,s,col):
 		rod(shoulder+Vector3.RIGHT*.14*side,elbow,.121,col)
 		rod(elbow,bars+Vector3.RIGHT*.303*side,.097,DARK)
 		if i in [31,37]:box(side*.285,h-.15,.481,.20,.352,.51,col)
-	if not rider:return
-	rod(hip,shoulder,.327,Color("283343"))
-	box(0,shoulder.y,shoulder.z,.41,.13,.229,col)
-	var y=shoulder.y+.258
-	loft([[shoulder.z-.23,.233,.18,y-.09,y+.09],[shoulder.z-.05,.322,.265,y-.15,y+.167],[shoulder.z+.113,.284,.2,y-.117,y+.099]],Color("eae8db") if i%2 else col)
-	box(0,y+.016,shoulder.z-.188,.312,.106,.114,GLASS)
+	if rider:
+		rod(hip,shoulder,.327,coat_color if coat_color!=null else Color("283343"))
+		box(0,shoulder.y,shoulder.z,.41,.13,.229,coat_color if coat_color!=null else col)
+		var y=shoulder.y+.258
+		loft([[shoulder.z-.23,.233,.18,y-.09,y+.09],[shoulder.z-.05,.322,.265,y-.15,y+.167],[shoulder.z+.113,.284,.2,y-.117,y+.099]],Color("eae8db") if i%2 else col)
+		box(0,y+.016,shoulder.z-.188,.312,.106,.114,GLASS)
 	if i in [30,31,37,38]:
 		loft([[-.848,.22,.36,front-.118,front+.066],[-.49,.47,.393,h-.34,h+.21]],col)
 		rod(Vector3(0,h+.2,-.596),Vector3(0,h+(.495 if i in [31,37] else .29),-.46),.164,GLASS)

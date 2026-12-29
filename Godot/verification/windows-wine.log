@@ -33,7 +33,7 @@ PASS timing gate  0.53
 PASS 0 to 100 km/h seconds  5.51
 PASS emergency braking metres  38.9449462890625
 PASS reverse  -8.38746070861816
-PASS steering reversals  (-1440.582, 0.512902, 1301.934)
+PASS steering reversals  (-1441.697, 0.510008, 1298.323)
 PASS handbrake turn  -1.67999267578125
 PASS rear lock
 PASS regained road contact
@@ -87,12 +87,12 @@ PASS highway flow
 PASS curved intersection turn  (1.0, 0.0, 0.0)
 PASS yield to approaching patrol
 PASS safe lane change
-PASS two-body collision  [11.0877313613892, 6.55112361907959]
-PASS chase closes with audible siren  (0.789153, 0.0, 111.9375)
+PASS two-body collision  [10.97536277771, 9.73872089385986]
+PASS chase closes with audible siren  (0.822724, 0.0, 112.2559)
 PASS high speed snap rollover  -0.9790905714035
 PASS rev chime
 PASS engine-off chime
-PASS wall stops car and glass breaks  (-1499.823, 0.504833, 1204.321)
+PASS wall stops car and glass breaks  (-1500.231, 0.493323, 1203.652)
 PASS detached front bumper and localized dent
 PASS recover restores body
 PASS pole breaks away  (-12.85, 0.0, 17.6)
@@ -123,11 +123,37 @@ PASS second track
 PASS radio off
 PASS traffic stops before walker
 PASS walk to bike before mounting
-PASS mount traffic motorcycle  (-2.0, 0.531661, 73.99821)
-PASS motorcycle accelerates  37.4084506988525
+PASS mount traffic motorcycle  (-2.0, 0.510085, 74.0)
+PASS bike cockpit has one rider view
+PASS motorcycle accelerates  42.402481842041
 PASS close punch
 PASS pistol hit
 PASS enter stopped fastback
+PASS borrowed body excludes stock bumpers
+PASS retain original fastback dimensions
 PASS cycle all 34 street shells
 PASS solid ground after vehicle swaps
+PASS custom face cycles
+PASS drive dock ramp 1  (-1530.956, 4.507947, 255.0)
+PASS drive dock ramp 2  (-1609.044, 8.507946, 213.0)
+PASS two wheel turn 30  [38.8393787384033, 0.92972856760025]
+PASS two wheel turn 31  [30.6245029449463, 0.9664608836174]
+PASS two wheel turn 32  [23.8661996841431, 0.97245764732361]
+PASS two wheel turn 33  [19.8676122665405, 0.94985550642014]
+PASS two wheel turn 34  [33.2970096588135, 0.93799245357513]
+PASS two wheel turn 35  [37.2929363250732, 0.93534553050995]
+PASS two wheel turn 36  [25.859663772583, 0.94240975379944]
+PASS two wheel turn 37  [27.2356567382813, 0.97164469957352]
+PASS two wheel turn 38  [33.1459373474121, 0.93636107444763]
+PASS two wheel turn 39  [31.8426876068115, 0.93851667642593]
+PASS rider ejected and bike retained
+PASS traffic glazing shatters
+PASS patrol targets walker after gunfire
+PASS recovery cannot clear pursuit
+PASS officer disables armed suspect
+PASS civilian danger response
+PASS localized head impulse
+PASS dispatch ambulance
+PASS wet asphalt
+PASS fog
 Failures: 0

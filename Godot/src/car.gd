@@ -83,6 +83,7 @@ func drive_name():
 
 var borrowed=-1
 var bike=false
+var moto=preload("res://src/motorcycle.gd").new()
 func choose_vehicle(index,model=-1):
 	var keep_lights=shell.lit if shell else false
 	variant=index
@@ -91,12 +92,17 @@ func choose_vehicle(index,model=-1):
 	bike=model>=30
 	if model>=0:
 		var spec=preload("res://src/models.gd").SPECS[model]
-		profile=[spec[0],1100 if bike else clampf(spec[3]*330,990,2040),.81 if bike else .94,0.,model,spec[1],"313d50"]
+		profile=[spec[0],(258+7*(model-30)) if bike else clampf(spec[3]*330,990,2040),.81 if bike else .94,0.,model,spec[1],"313d50"]
 		variant=1
 	get_child(0).shape.size=Vector3(.78,.49,2.18) if bike else Vector3(1.92,.49,4.56)
 	get_child(1).shape.size=Vector3(.56,.64,.65) if bike else Vector3(1.45,.56,1.91)
 	mass=profile[1]
-	inertia=Vector3(2210,2550,625)*mass/1450.
+	moto.lean=0.
+	inertia=Vector3(155,135,58) if bike else Vector3(2210,2550,625)*mass/1450.
+	if model>=0:
+		var s=preload("res://src/models.gd").SPECS[model]
+		get_child(0).shape.size=Vector3(s[2],.49,s[3])
+		if not bike:get_child(1).shape.size=Vector3(s[2]*.8,maxf(.32,s[5]-.78),s[3]*.42)
 	if shell:
 		remove_child(shell)
 		shell.queue_free()
@@ -175,6 +181,10 @@ func _physics_process(dt):
 	shock=maxf(shock-dt*3,clampf((linear_velocity-last).length()*.16-.045,0,1))
 	last=linear_velocity
 	right_car(dt)
+	if bike:
+		moto.step(self,dt,space)
+		shell.sync(self)
+		return
 	# Transient load transfer on a sudden, high-grip steering input.
 	rollover_lock=maxf(0.,rollover_lock-dt)
 	var rate=absf(steer-previous_steer)/dt
@@ -202,7 +212,7 @@ func _physics_process(dt):
 	contact=0
 	# Stage one samples all four contact patches before coupling the axle springs.
 	for i in 4:
-		var mount=global_transform*(HUBS[i]*Vector3(.38,1,.57) if bike else HUBS[i])
+		var mount=global_transform*hub(i)
 		ray.from=mount
 		ray.to=mount-up*(REST+R)
 		var h=space.intersect_ray(ray)
@@ -250,7 +260,7 @@ func _physics_process(dt):
 		var u=vel.dot(forward)
 		var side=vel.dot(right)
 		angle[i]=atan2(side,maxf(2.8,absf(u)))
-		var grip=load*(.32 if ice[i] else 1.115)*clampf(1.-(load-3550)*.000026,.80,1.08)
+		var grip=load*(.32 if ice[i] else (.91 if get_parent().get("weather")==1 else 1.115))*clampf(1.-(load-3550)*.000026,.80,1.08)
 		if tcs:
 			var available=grip*R*lerpf(.967,.45,smoothstep(.008,.139,absf(angle[i])))
 			motor=clampf(motor,-available,available)
@@ -292,3 +302,8 @@ func _integrate_forces(state):
 		if node and node.has_meta("breakable"):
 			node.get_meta("breakable").call_deferred(last)
 		shell.dent.call_deferred(state.transform.affine_inverse()*state.get_contact_local_position(i),severity)
+
+func hub(i):
+	if borrowed<0:return HUBS[i]
+	var s=preload("res://src/models.gd").SPECS[borrowed]
+	return Vector3((s[2]*.5-.105)*(-1 if i%2==0 else 1),.12,s[3]*s[11 if i<2 else 12])

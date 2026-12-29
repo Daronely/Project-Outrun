@@ -129,6 +129,9 @@ func bodywork():
 			arch.generate_normals()
 			shape(self,arch.commit(),Vector3.ZERO,black)
 
+var instrument
+var readout
+var dial
 var bike_body
 var parked
 func make_bike(id):
@@ -144,6 +147,7 @@ func make_bike(id):
 	for seated in [true,false]:
 		var body=MeshInstance3D.new()
 		builder.rider=seated
+		builder.coat_color=get_parent().get_parent().walker.colors[0]
 		builder.cache.clear()
 		body.mesh=builder.build(id)
 		body.material_override=coat
@@ -160,6 +164,38 @@ func make_bike(id):
 		rim.position=Vector3(0,spec[10]-.51,spec[3]*spec[axle])
 		add_child(rim)
 		rims.append(rim)
+	instrument=Node3D.new()
+	add_child(instrument)
+	instrument.hide()
+	var height=spec[4]+(.46 if id==32 else .24)-.51
+	instrument.position=Vector3(0,height,-.46)
+	var panel=Node3D.new()
+	instrument.add_child(panel)
+	panel.position=Vector3(0,.059,-.023)
+	panel.rotation.x=-.58
+	var width=.246 if id%2==0 else .19
+	cube(panel,Vector3.ZERO,Vector3(width,.113,.057),black)
+	cube(panel,Vector3(0,0,.03),Vector3(width-.012,.096,.008),paint)
+	cube(panel,Vector3(0,0,.036),Vector3(width-.021,.087,.007),Color("0f1b22"))
+	readout=Label3D.new()
+	readout.font=preload("res://fonts/BarlowCondensed-Bold.ttf")
+	readout.font_size=56
+	readout.pixel_size=.00079
+	readout.position=Vector3(0,-.005,.041)
+	readout.modulate=Color("adfff1")
+	readout.outline_size=0
+	panel.add_child(readout)
+	dial=cube(panel,Vector3(0,.033,.042),Vector3(.158,.006,.003),Color("ffb237"))
+	dial.material_override=material(Color("ffb237")).duplicate()
+	dial.material_override.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	for side in [-1,1]:
+		cube(instrument,Vector3(.203*side,.025,.02),Vector3(.056,.067,.088),rubber)
+		cube(instrument,Vector3(.203*side,.045,.066),Vector3(.027,.016,.009),Color("cc4728"))
+		cube(instrument,Vector3(.291*side,.009,-.071),Vector3(.156,.012,.014),metal).rotation.y=.15*side
+		cube(instrument,Vector3(.28*side,.034,.025),Vector3(.094,.067,.11),Color("282c37")).rotation.x=-.28
+		for j in 4:
+			cube(instrument,Vector3(side*(.248+j*.021),.026,-.028),Vector3(.019,.046,.048),Color("50505a")).rotation.x=.41
+		cube(instrument,Vector3(.267*side,-.043,.16),Vector3(.093,.1,.25),get_parent().get_parent().walker.colors[0]).rotation.x=.48
 	var beam=SpotLight3D.new()
 	beam.position=Vector3(0,.37,-.91)
 	beam.rotation.x=-.11
@@ -206,14 +242,15 @@ func _ready():
 			cube(self,Vector3(s*.59,height,-2.28),Vector3(.342,.017,.016),metal).material_override=lens
 		var beam=SpotLight3D.new()
 		add_child(beam)
-		beam.position=Vector3(s*.59,.1,-2.31)
-		beam.rotation_degrees=Vector3(-6,-s*4,0)
+		beam.position=Vector3(0,.1,-2.31)
+		beam.rotation_degrees=Vector3(-6,0,0)
 		beam.spot_range=32
-		beam.spot_angle=23
+		beam.spot_angle=29
 		beam.spot_attenuation=1.6
 		beam.light_energy=5
 		beam.light_color=Color("e2efff")
-		lamps.append(beam)
+		if s<0:lamps.append(beam)
+		else:beam.queue_free()
 		cube(self,Vector3(s*.919,.17,.48),Vector3(.033,.039,.19),black)
 		cube(self,Vector3(s*.943,-.184,0),Vector3(.024,.022,1.76),paint)
 		cube(self,Vector3(s*.64,.367,2.038),Vector3(.065,.052,.11),black)
@@ -232,7 +269,7 @@ func _ready():
 	set_lights(false)
 	cube(self,Vector3(0,.031,2.282),Vector3(.442,.108,.028),Color("c0c6c1"))
 	var plate=Label3D.new()
-	plate.text="MD  •  270"
+	plate.text="MD  •  280"
 	plate.font_size=42
 	plate.pixel_size=.00168
 	plate.modulate=Color("16222d")
@@ -288,7 +325,10 @@ func _ready():
 			if child not in rims+inside_parts+lamps:child.hide()
 		var arrays=builder.build(model).surface_get_arrays(0)
 		var vertices=arrays[Mesh.ARRAY_VERTEX]
-		var scale_body=Vector3(1.91/spec[2],1.,4.46/spec[3])
+		var scale_body=Vector3.ONE if c.borrowed>=0 else Vector3(1.91/spec[2],1.,4.46/spec[3])
+		if c.borrowed>=0:
+			for rim in rims:rim.scale=Vector3.ONE*spec[10]/.34
+			for beam in lamps:beam.position.z=-spec[3]*.5-.04
 		for i in vertices.size():vertices[i]=vertices[i]*scale_body-Vector3.UP*.51
 		arrays[Mesh.ARRAY_VERTEX]=vertices
 		# Glass triangles have a dedicated vertex colour in the fleet catalogue.
@@ -312,6 +352,18 @@ func _ready():
 		roof[0]=skin
 		panels[0]=skin
 		original[0]=mesh
+		# Preserve the actual nose and deck in the driver's view.
+		var front=PackedInt32Array()
+		for j in range(0,opaque.size(),3):
+			if vertices[opaque[j]].z<-.91 and vertices[opaque[j+1]].z<-.91 and vertices[opaque[j+2]].z<-.91:
+				front.append_array(opaque.slice(j,j+3))
+		if front.size():
+			arrays[Mesh.ARRAY_INDEX]=front
+			var nose=ArrayMesh.new()
+			nose.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+			var hood=shape(self,nose,Vector3.ZERO,paint)
+			hood.material_override=skin.material_override
+			inside_parts.append(hood)
 	cabin=preload("res://src/cabin.gd").new()
 	add_child(cabin)
 	cabin.build(c,self)
@@ -323,6 +375,7 @@ var door
 func open_door(side):
 	if bike_body:
 		cockpit(not get_parent().get_parent().walker.visible)
+		instrument.hide()
 		return
 	if not door:
 		door=Node3D.new()
@@ -331,7 +384,7 @@ func open_door(side):
 		cube(door,Vector3(0,.19,.56),Vector3(.097,.082,1.1),black)
 		cube(door,Vector3(0,.11,.953),Vector3(.12,.032,.17),metal)
 	if door.has_meta("motion"):door.get_meta("motion").kill()
-	door.position=Vector3(side*.936,.077,-.69)
+	door.position=Vector3(side*get_parent().get_child(0).shape.size.x*.487,.077,-.69)
 	door.show()
 	var motion=create_tween()
 	door.set_meta("motion",motion)
@@ -342,18 +395,25 @@ func open_door(side):
 	motion.tween_callback(door.hide)
 func sync(c):
 	if bike_body:
-		bike_body.rotation.z=c.rack*minf(1.,c.kmh/38.)
+		if instrument.visible:
+			var digits="%03d  /  %s"%[roundi(c.kmh),str(c.box.gear)]
+			if readout.text!=digits:readout.text=digits
+			dial.scale.x=clampf(c.box.rpm/7000.,.01,1.)
+		for i in 2:rims[i].position.y=preload("res://src/models.gd").SPECS[c.borrowed][10]-.51+c.travel[i*2]
 		for i in 2:rims[i].basis=Basis(Vector3.UP,-c.rack if not i else 0)*Basis(Vector3.RIGHT,-c.spin[i*2])
 		return
 	for i in 4:
-		rims[i].position=c.HUBS[i]-Vector3.UP*(c.REST-c.travel[i])
-		rims[i].basis=Basis(Vector3.UP,-c.rack if i<2 else 0)*Basis(Vector3.RIGHT,-c.spin[i])
+		rims[i].position=c.hub(i)-Vector3.UP*(c.REST-c.travel[i])
+		var radius=preload("res://src/models.gd").SPECS[c.borrowed][10] if c.borrowed>=0 else .34
+		rims[i].position.y+=radius-.34
+		rims[i].basis=(Basis(Vector3.UP,-c.rack if i<2 else 0)*Basis(Vector3.RIGHT,-c.spin[i])).scaled_local(Vector3.ONE*radius/.34)
 	hit_delay=maxf(0,hit_delay-get_physics_process_delta_time())
 	if interior:cabin.update(c,get_physics_process_delta_time())
 	lamp_mat.emission_energy_multiplier=3. if c.box.brake>.1 or c.hand else (.95 if lit else .32)
 
 func cockpit(active):
 	if bike_body:
+		instrument.visible=active and not get_parent().get_parent().walker.visible
 		bike_body.visible=not active
 		parked.visible=active
 		return
@@ -376,7 +436,7 @@ var hit_delay=0.
 func repair():
 	for i in panels.size():
 		panels[i].mesh=original[i]
-		panels[i].show()
+		panels[i].visible=i==0 or get_parent().variant==0
 		panels[i].transform=Transform3D.IDENTITY
 	if glass:glass.show()
 	hit_delay=0.

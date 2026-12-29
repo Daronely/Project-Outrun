@@ -54,9 +54,9 @@ func follow(dt,behind):
 	previous=behind
 	if inside and not behind:
 		head=head.lerp(-a*.0024,1-exp(-10*dt))
-		global_position=t*((Vector3(0,1.03,-.19) if car.bike else Vector3(-.386,.654,.199))+head+Vector3.UP*jolt*.5)
+		global_position=t*((Vector3(0,1.06,.14) if car.bike else Vector3(-.386,.654,.199))+head+Vector3.UP*jolt*.5)
 		var heading=Basis.looking_at(-t.basis.z) if absf(t.basis.z.y)<.98 else t.basis
-		global_basis=t.basis.orthonormalized().slerp(heading,.36)*Basis(Vector3.UP,orbit)*Basis(Vector3.RIGHT,pitch-.206)
+		global_basis=t.basis.orthonormalized().slerp(heading,.36)*Basis(Vector3.UP,orbit)*Basis(Vector3.RIGHT,pitch-(.323 if car.bike else .206))
 		fov=cockpit_fov
 		return
 	var f=-t.basis.z

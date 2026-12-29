@@ -8,7 +8,7 @@ const SITES=[
 	["Skidpan",-943,1520,-90],["Suspension",-720,1370,-90],["Launch ramp",-720,1500,-90],
 	["Wet asphalt",-720,1650,-90],["Hill climb",150,1400,-90],["West tunnel",-1540,3,90],
 	["Express loop",200,1813,-90],["Skyline ridge",1090,920,-90],["North district",3,-900,0],
-	["Hairpins",782,1010,180],["Freight yard",-1253,66,0],["Dock parking",-1648,234,-90],["West viaduct",-1560,-910,180]]
+	["Hairpins",782,1010,180],["Freight yard",-1253,66,0],["Dock parking",-1648,255,-90],["West viaduct",-1560,-910,180]]
 const ROAD=Color("454b55")
 const CHALK=Color("f1ebda")
 const YELLOW=Color("ffc15a")
@@ -23,6 +23,7 @@ var buildings=[]
 var paint=StandardMaterial3D.new()
 var boxmesh=BoxMesh.new()
 var last=Vector3(9000,0,0)
+var asphalt
 var floor_body=StaticBody3D.new()
 var quality=1
 var network_ok=false
@@ -172,6 +173,17 @@ func block(i,j,rng):
 			var col=[Color("8099a7"),Color("d3c3a9"),Color("748a9d"),Color("b18873"),Color("a7b3b0")][(i+j+k+s)%5].lightened(rng.randf_range(0,.22))
 			var size=Vector3(w-(19 if homes else 9),h,d-(23 if industrial else 9))
 			tower(Vector3(x,h*.5,z),size,col,2 if industrial else (1 if homes else 0))
+			if (i+j+k+s)%3==0 and size.z>11:
+				var brand=(i*5+j*3+k+s)%8
+				var hue=[Color("267976"),Color("b94a36"),Color("405b89"),Color("734670")][brand%4]
+				var facade=Vector3(x+side*(size.x*.5+.38),3.83,z)
+				var nameplate=["BEAN LAB","NORTH BAKERY","OCEAN MART","VINYL","URBAN FIT","SORA RAMEN","STUDIO 8","PARK DELI"][brand]
+				if industrial:nameplate="DOCK   /   "+str(j*10+k)
+				signboard(facade,nameplate,side,hue,8.5)
+				cuboid(facade+Vector3(side*.58,-.84,0),Vector3(1.65,.18,8.65),hue)
+				for m in [-1,1]:
+					cuboid(facade+Vector3(0,-2.36,m*2.52),Vector3(.14,2.65,3.02),Color("456176"))
+					cuboid(facade+Vector3(.09*side,-1.23,m*2.52),Vector3(.04,.087,2.84),Color("ffde9a"))
 		for k in range(0,int(south-north)-8,41):
 			var q=Vector3(edge,0,north+6+k)
 			if not industrial and (i*3+j*7+s+k)%5==0:
@@ -293,7 +305,12 @@ func tracks():
 	for i in 11:
 		stripe(Vector3(-1500+i*100,0,1203),Vector3(-1500+i*100,0,1217),.56,YELLOW)
 	for i in 17:
-		cuboid(Vector3(-1460+22*i,.61,1298+4*(i%2)),Vector3(.6,1.22,.6),YELLOW,true)
+		var cone=Vector3(-1460+22*i,.43,1298+4*(i%2))
+		prop(cone,Vector3(.38,.86,.38),3.)
+		cuboid(cone,Vector3(.24,.86,.24),YELLOW)
+		cuboid(cone-Vector3.UP*.38,Vector3(.59,.09,.59),RAIL)
+		cuboid(cone+Vector3.UP*.17,Vector3(.25,.16,.25),CHALK)
+		recording=null
 	for rad in [28,48,68,88]:
 		for i in 128:
 			var a=i*TAU/128
@@ -329,6 +346,7 @@ func _ready():
 	base.material_override=StandardMaterial3D.new()
 	base.material_override.albedo_color=ROAD
 	preload("res://src/finish.gd").grain(base.material_override,.24,.31)
+	asphalt=base.material_override
 	base.material_override.roughness=.91
 	var aggregate=NoiseTexture2D.new()
 	var stone=FastNoiseLite.new()
@@ -496,11 +514,43 @@ func break_prop(velocity,n,a):
 	n.collision_mask=23
 	loose.append(n)
 
+func signboard(at,label,side,tint,width=6.):
+	cuboid(at,Vector3(.19,1.36,width),tint)
+	var text=Label3D.new()
+	text.text=label
+	text.font=preload("res://fonts/BarlowCondensed-Bold.ttf")
+	text.font_size=64
+	text.pixel_size=.013
+	text.outline_size=3
+	text.position=at+Vector3.RIGHT*side*.108
+	text.rotation.y=side*PI*.5
+	text.visibility_range_end=110
+	text.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(text)
+
 func docks():
 	# One-way ramps alternate sides. Open ends provide space to turn around.
 	var concrete=Color("858e98")
+	signboard(Vector3(-1636,3.07,255),"P1   /   DOCK PARK   /   UP",-1,Color("176073"),13.)
+	for i in 2:
+		var side=1-i*2
+		var y=i*4.
+		var z=234+side*21
+		var color=Color("15766a") if i==0 else Color("b4572c")
+		signboard(Vector3(-1570-side*34,y+3.06,z),"UP   /   P"+str(i+2),-side,color,9.)
+		signboard(Vector3(-1570+side*64,y+7.,z),"P2   /   LEFT   /   P3" if i==0 else "P3   /   ROOF",-side,color,10.)
+		for n in 6:
+			var p=Vector3(-1570+side*(-30+n*11),y+.052+(4.+n*11)*4./68.,z)
+			for k in [-1,1]:stripe(p+Vector3(-side*2.,-.118,k*1.6),p,.39,CHALK,.025)
+		for edge in [-1,1]:
+			var p=Vector3(-1570,y+2.42,z+edge*6.86)
+			cuboid(p,Vector3(68,.56,.14),color,true,Basis(Vector3.BACK,side*.0587))
 	for level in 3:
 		var y=level*4.
+		for n in 5:
+			var p=Vector3(-1594+n*12,y+.02,234)
+			cuboid(p+Vector3.UP*.43,Vector3(2.16,.83,4.35),[Color("337183"),Color("e0a45f"),Color("833449")][(n+level)%3],true)
+			cuboid(p+Vector3.UP*1.1,Vector3(1.86,.55,2.52),Color("293947"),true)
 		for x in [-1620,-1520]:
 			cuboid(Vector3(x,y-.19,234),Vector3(32,.38,56),concrete,true)
 		cuboid(Vector3(-1570,y-.19,234),Vector3(68,.38,27),concrete,true)
@@ -558,7 +608,7 @@ func street_lights(p,night):
 			if not is_instance_valid(pole) or not pole.freeze or pole.mass not in [90.,780.]:continue
 			if pole.position.distance_squared_to(p)<6400:nearest.append(pole)
 	nearest.sort_custom(func(a,b):return a.position.distance_squared_to(p)<b.position.distance_squared_to(p))
-	var amount=mini(3 if quality else 1,nearest.size())
+	var amount=mini(2 if quality else 1,nearest.size())
 	for i in range(amount,lamp_pool.size()):lamp_pool[i].hide()
 	for i in amount:
 		if i>=lamp_pool.size():

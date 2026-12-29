@@ -43,6 +43,9 @@ func _ready():
 	for i in 40:designs.append(models.build(i))
 	crowd.city=city
 	add_child(crowd)
+	rider_buffer.transform_format=MultiMesh.TRANSFORM_3D
+	rider_buffer.mesh=crowd.batch.multimesh.mesh
+	rider_buffer.instance_count=crowd.PARTS
 	police.setup(self)
 
 func block(parts,p,s,c):
@@ -128,12 +131,73 @@ func locate():
 	belt_s=city.belt.get_closest_offset(player.position)
 	on_belt=city.belt.sample_baked(belt_s).distance_to(player.position)<105
 
+var emergency_time=0.
+var crash_site=Vector3.ZERO
+var responder=null
+var empty_bikes={}
+var smashed={}
+func dismount(c):
+	if c.get("empty",false):return
+	c.empty=true
+	c.speed=0.
+	c.goal=0.
+	if not empty_bikes.has(c.model):
+		var maker=preload("res://src/models.gd").new()
+		maker.rider=false
+		empty_bikes[c.model]=maker.build(c.model)
+	c.node.get_child(0).mesh=empty_bikes[c.model]
+
+func eject(c,aim):
+	if c.empty:return
+	dismount(c)
+	crowd.sample.resize(crowd.PARTS)
+	crowd.pose_person(0,c.node.global_transform.translated(c.node.basis.x*.56+Vector3.UP*.16),2,1,0.,0.,rider_buffer,true)
+	var trunk=crowd.articulate(-1,aim*3.+c.node.basis.x*2.,Vector3.ZERO,0)
+	crowd.sample.clear()
+	get_tree().create_timer(10,false).timeout.connect(trunk.get_parent().queue_free)
+
+var rider_buffer=MultiMesh.new()
+func bullet(hit,aim):
+	var node=hit.collider
+	if node==player and not player.bike:
+		player.shell.dent(player.to_local(hit.position),11.5)
+		return
+	if not index_by_body.has(node):return
+	var c=fleet[index_by_body[node]]
+	if c.model>=30:
+		if node.to_local(hit.position).y>.7:eject(c,aim)
+		return
+	if c.bar:police.impact()
+	if c.broken:return
+	var spec=models.SPECS[c.model]
+	if node.to_local(hit.position).y<spec[4]-.14:return
+	c.broken=true
+	if not smashed.has(c.model):
+		var arrays=designs[c.model].surface_get_arrays(0)
+		var opaque=PackedInt32Array()
+		for i in arrays[Mesh.ARRAY_VERTEX].size():
+			if arrays[Mesh.ARRAY_COLOR][i].to_html(false)!=models.GLASS.to_html(false):opaque.append(i)
+		arrays[Mesh.ARRAY_INDEX]=opaque
+		var mesh=ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+		smashed[c.model]=mesh
+	node.get_child(0).mesh=smashed[c.model]
+	for i in 7:
+		var chip=crowd.Debris.body(self,Transform3D(Basis.IDENTITY,hit.position-aim*.13),Vector3(.048,.014,.061),.04,Vector3(randf_range(-2,2),1.6,randf_range(-2,2)),1.6)
+		chip.collision_layer=0
+		crowd.Debris.block(chip,chip.global_transform.scaled_local(Vector3(.048,.014,.061)),Color("96bfd8"))
+
 func activate(c,q,vel):
+	c.empty=false
+	c.broken=false
+	c.node.get_child(0).mesh=designs[c.model]
 	c.node.transform=Transform3D(Basis.looking_at(c.dir),q)
 	c.node.reset_physics_interpolation()
 	c.node.collision_layer=4
 	c.node.show()
 	c.active=true
+	c.persona=["Cautious","Lawful","Rushed","Nervous"][c.id%4]
+	c.style=[.81,1.,1.16,.94][c.id%4]
 	c.cruise=vel*(1.22 if c.rescue else c.style)
 	c.speed=c.cruise*.72
 	c.goal=c.speed
@@ -209,6 +273,8 @@ func reinforce():
 	spawn(c,true)
 
 func rebuild():
+	responder=null
+	emergency_time=0.
 	for c in fleet:
 		remove_child(c.node)
 		c.node.queue_free()
@@ -316,6 +382,9 @@ func plan(c):
 	if c.turn!=null:c.goal=6.
 	var remain=INF
 	if not c.highway and c.turn==null:remain=decide(c,p,d,d.z!=0)
+	if emergency_time>0 and p.distance_squared_to(crash_site)<1100:
+		c.goal=minf(c.goal,4.8)
+	if c.persona=="Nervous":c.goal*=.9+.09*sin(elapsed*1.72+c.id)
 	var side=d.cross(Vector3.UP)
 	var ahead=delta.dot(d)
 	if absf(delta.dot(side))<2.12 and absf(delta.y)<2.5 and ahead>0:
@@ -343,7 +412,7 @@ func plan(c):
 		# Let crossing queues drain in stable order, preserving a hard clearance.
 		if absf(other.dir.dot(d))<.65 and other.speed<.5 and c.stopped>1. and c.id<other.id:
 			if absf(gap.dot(side))>1.6 or ahead>(c.length+other.length)*.5+.25:continue
-		var space=ahead-(.65 if c.stopped>1. else 2.2)-(c.length+other.length)*.5
+		var space=ahead-(.65 if c.stopped>1. else (3.4 if c.persona=="Cautious" else 2.2))-(c.length+other.length)*.5
 		c.goal=minf(c.goal,maxf(0,space*.79*c.style))
 		if space<24 and other.speed<c.cruise*.85:pass_slow=true
 		clearance=minf(space,clearance)
@@ -386,6 +455,19 @@ func travel(c,dt):
 func impact(c):
 	if c.wreck>0:return
 	c.wreck=7.
+	crowd.alarm(c.node.position,23.)
+	if emergency_time<=0 and not c.rescue:
+		crash_site=c.node.position
+		var nearest=INF
+		for unit in fleet:
+			if unit.active and unit.rescue and unit.wreck<=0:
+				var dist=unit.node.position.distance_squared_to(crash_site)
+				if dist<nearest:
+					nearest=dist
+					responder=unit
+		if responder!=null:
+			emergency_time=24.
+			responder.path=police.nav.route(responder.node.position,crash_site)
 	c.node.collision_mask=7
 	c.node.freeze=false
 	c.node.linear_velocity=c.dir*c.speed
@@ -411,6 +493,10 @@ func _physics_process(dt):
 	var focus=get_parent().focus()
 	if tick%4==0:crowd.step(dt*4,focus)
 	police.step(dt)
+	emergency_time=maxf(0,emergency_time-dt)
+	if emergency_time<=0 and responder!=null:
+		if responder.active and responder.wreck<=0:spawn(responder,false)
+		responder=null
 	for c in fleet:
 		if not c.active:
 			if tick%180==c.id:spawn(c,false)
@@ -447,7 +533,7 @@ func _physics_process(dt):
 		if c.rescue:c.rescue.material_override.albedo_color=red if tick%58<29 else Color.WHITE
 		c.cool-=dt
 		var walker=get_parent().walker
-		if c.get("reserved",false):continue
+		if c.get("reserved",false) or c.empty:continue
 		if walker.visible:
 			var offset=walker.position-p
 			var distance=offset.dot(c.dir)
@@ -459,7 +545,9 @@ func _physics_process(dt):
 					if gap<.06:continue
 					travel(c,dt)
 					continue
-		if c.chasing and not c.highway:
+		if responder!=null and c.id==responder.id and not c.highway:
+			ambulance(c,dt)
+		elif c.chasing and not c.highway:
 			police.pursue(c,dt)
 		else:
 			if tick%10==c.id%10:plan(c)
@@ -473,3 +561,20 @@ func _physics_process(dt):
 		c.angle=fmod(c.angle-c.speed*dt/c.radius,TAU)
 		if delta.length_squared()<115*115 and tick%2==0:
 			for axle in c.axles:axle.rotation.x=c.angle
+
+func ambulance(c,dt):
+	var p=c.node.position
+	while c.path.size() and p.distance_to(c.path[0])<6:c.path.remove_at(0)
+	var goal=c.path[0] if c.path.size() and p.distance_to(crash_site)>22 else crash_site
+	var delta=(goal-p).slide(Vector3.UP)
+	if delta.length_squared()<.04:return
+	var angle=c.dir.signed_angle_to(delta.normalized(),Vector3.UP)
+	c.dir=c.dir.rotated(Vector3.UP,clampf(angle,-dt*2.,dt*2.)).normalized()
+	var limit=minf(19.,maxf(0.,p.distance_to(crash_site)-9.))
+	if absf(angle)>.42:limit=minf(6.,limit)
+	var eye=p+Vector3.UP
+	var ray=PhysicsRayQueryParameters3D.create(eye,eye+c.dir*(4.+c.speed*.55),15,[c.node.get_rid()])
+	if get_world_3d().direct_space_state.intersect_ray(ray):limit=0.
+	c.speed=move_toward(c.speed,limit,dt*10.)
+	c.node.position+=c.dir*c.speed*dt
+	c.node.basis=Basis.looking_at(c.dir)

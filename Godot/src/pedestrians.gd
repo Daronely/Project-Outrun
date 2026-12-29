@@ -37,6 +37,7 @@ func _ready():
 	batch.multimesh.mesh=mesh
 
 func rebuild(pos,amount):
+	panic.clear()
 	people.clear()
 	frame=0
 	count=amount
@@ -105,7 +106,7 @@ func pose_person(k,pose,id,state,stride,phase,output=null,air=false,duck=0.):
 	part(k,torso,Vector3(0,.31,0),Vector3(width,.62,.25))
 	var head=torso.translated_local(Vector3(0,.76,0)).rotated_local(Vector3.UP,.76 if state==11 else (-.76 if state==12 else 0.))
 	if state in [4,10,13,17]:head=head.rotated_local(Vector3.RIGHT,-.39)
-	part(k+1,head,Vector3.ZERO,Vector3(.247,.29,.247))
+	part(k+1,head,Vector3.ZERO,Vector3(.227+.01*(id%5),.27+.012*(id%4),.247))
 	part(k+2,head,Vector3(0,.143,.024),Vector3(.27,.076+.02*(id%4),.26))
 	part(k+9,head,Vector3(0,-.013,.111),Vector3(.26,.46 if id%2 else .18,.089))
 	for j in 2:
@@ -145,30 +146,52 @@ func pose_person(k,pose,id,state,stride,phase,output=null,air=false,duck=0.):
 			var bag=state in [6,10,15]
 			part(k+18,prop,Vector3(0,.083,-.044),Vector3(.09,.17,.028) if phone else (Vector3(.33,.31,.16) if bag else Vector3.ZERO))
 			part(k+19,prop,Vector3(0,.052,-.057),Vector3(.102,.17,.1) if cup else Vector3.ZERO)
-		part(k+10+j,head,Vector3(s*.058,.021,-.126),Vector3(.031,.028,.012))
+		part(k+10+j,head,Vector3(s*(.052+.003*(id%5)),.021,-.126),Vector3(.031,.028,.012))
 		part(k+12+j,head.rotated_local(Vector3.BACK,s*(id%3-1)*.32),Vector3(s*.023,-.067,-.126),Vector3(.052,.012,.014))
 	part(k+14,head,Vector3(0,.209,-.047),Vector3(.31,.062,.39) if id%4==0 else Vector3.ZERO)
 	part(k+15,pose,Vector3(0,hip_height+.009,0),Vector3(width+.04,.26 if id%3 else .095,.28))
 	part(k+20,torso,Vector3(0,.31,.166),Vector3(.32,.44,.17) if state==7 else Vector3.ZERO)
-	part(k+21,torso,Vector3(0,.44,-.128),Vector3(.29 if id%2 else .032,.068 if id%2 else .54,.012))
+	part(k+21,torso,Vector3(0,.44,-.128),Vector3(.16,.047,.009))
 	part(k+22,head,Vector3(0,-.118,-.103),Vector3(.23,.095,.064) if id%6==2 else Vector3.ZERO)
 	part(k+23,head,Vector3(0,.027,-.13),Vector3(.26,.064,.021) if id%7==0 else Vector3.ZERO)
 
+var panic={}
+var frightened=0
+func alarm(origin,radius,aim=Vector3.ZERO):
+	for i in people.size():
+		var p=people[i]
+		var gap=p[8]-origin
+		if gap.length()>radius or p[7]>clock:continue
+		if aim!=Vector3.ZERO and gap.normalized().dot(aim)<.86:continue
+		if not panic.has(i):
+			frightened+=1
+			var audio=get_parent().get_parent().audio
+			if gap.length()<15 and not audio.gasp.playing and not get_parent().get_parent().sim:
+				audio.gasp.global_position=p[8]+Vector3.UP*1.5
+				audio.gasp.volume_db=linear_to_db(maxf(.0001,audio.volume*.82))
+				audio.gasp.pitch_scale=.88+(i%6)*.045
+				audio.gasp.play()
+			var distance=clampf((p[8]-p[0]).dot(p[1]),0.,p[2])
+			p[3]=(distance if gap.dot(p[1])>=0 else 2*p[2]-distance)-clock*p[4]
+		panic[i]=clock+4.
 var frame=0
 func animate():
 	frame+=1
 	for i in people.size():
 		var p=people[i]
-		var t=fmod(p[3]+clock*p[4],2*p[2])
+		if panic.has(i):
+			if panic[i]<clock:panic.erase(i)
+			else:p[3]+=(4.8-p[4])*animation_dt
+		var t=fposmod(p[3]+clock*p[4],2*p[2])
 		var dir=p[1] if t<p[2] else -p[1]
 		var pose=Transform3D(Basis.looking_at(dir),p[0]+p[1]*minf(t,2*p[2]-t))
 		if i==0:first_pose=pose
 		p[8]=pose.origin
 		if p[7]>clock:continue
 		if frame>1 and i%3!=frame%3 and pose.origin.distance_squared_to(last)>10000:continue
-		var phase=clock*(3.2+p[4]*1.96)+i
+		var phase=clock*(11. if panic.has(i) else 3.2+p[4]*1.96)+i
 		pose.origin.y+=.034*absf(sin(phase))
-		pose_person(i*PARTS,pose,p[6],p[5],sin(phase),phase)
+		pose_person(i*PARTS,pose,p[6],19 if panic.has(i) else p[5],sin(phase),phase)
 
 func ground_mark(pos,radius):
 	var hit=get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(pos+Vector3.UP*.32,pos-Vector3.UP*5.,1))
@@ -189,12 +212,15 @@ func ground_mark(pos,radius):
 	fade.tween_callback(mark.queue_free)
 	return mark
 
-func fall(i,velocity,offset=Vector3.ZERO):
+var last_bone=-1
+func fall(i,velocity,offset=Vector3.ZERO,bone=-1):
 	var person=people[i]
 	if person[7]>clock:return
 	person[7]=clock+10
 	falls+=1
-	var body=articulate(i,velocity,offset)
+	last_bone=bone
+	var body=articulate(i,velocity if bone<0 else velocity*.14,offset,bone)
+	if bone<0:alarm(person[8],18.)
 	get_tree().create_timer(9,false).timeout.connect(body.get_parent().queue_free)
 	if velocity.length()>13:ground_mark(person[8],.204)
 
@@ -206,7 +232,7 @@ func player_fall(w,velocity):
 	trunk.angular_velocity=w.basis.x*-9.
 	return trunk
 
-func articulate(i,velocity,offset):
+func articulate(i,velocity,offset,bone=-1):
 	var group=Node3D.new()
 	add_child(group)
 	var bones={}
@@ -217,9 +243,14 @@ func articulate(i,velocity,offset):
 		if pose.basis.determinant()==0:continue
 		var r
 		if (j<7 and j!=2) or j>=24:
-			r=Debris.body(group,pose.orthonormalized(),pose.basis.get_scale(),30 if j==0 else 6,velocity.limit_length(15)*.64+Vector3.UP*2.7,0)
+			r=Debris.body(group,pose.orthonormalized(),pose.basis.get_scale(),30 if j==0 else 6,velocity.limit_length(15)*.64+Vector3.UP*(.12 if bone>=0 else 1.65),0)
 			r.collision_mask=1 if i<0 else 7
 			if i<0:r.collision_layer=0
+			if bone>=0:
+				r.angular_velocity=Vector3.ZERO
+				if j==bone:
+					r.linear_velocity+=velocity.normalized()*(3.85 if j==1 else 2.8)
+					r.angular_velocity=Vector3.UP.cross(velocity).limit_length(6.)
 			r.angular_damp=3.5
 			r.linear_damp=.48
 			bones[j]=r
@@ -232,7 +263,7 @@ func articulate(i,velocity,offset):
 				joint.node_a=joint.get_path_to(bones[parent])
 				joint.node_b=joint.get_path_to(r)
 		else:r=bones[1 if j==2 else [24,25,1,1,1,1,1,1,0,26,27,27,27,0,0,1,1][j-7]]
-		Debris.block(r,pose,Color("792733") if j==0 and velocity.length()>13 else catalog[people[i][6] if i>=0 else 2][j])
+		Debris.block(r,pose,Color("792733") if j==0 and velocity.length()>13 else (catalog[people[i][6]][j] if i>=0 else get_parent().get_parent().walker.colors[j]))
 	return bones[0]
 
 func collide(n,v,dt):
@@ -248,11 +279,22 @@ func collide(n,v,dt):
 			if absf(local.z)>1.65:push=n.basis.z*signf(local.z)*maxf(0,2.77-absf(local.z))
 			fall(i,v.limit_length(22)+outward*10,push)
 
+var animation_dt=.04
 func step(dt,pos):
+	animation_dt=dt
 	clock+=dt
 	if pos.distance_squared_to(last)>140*140:rebuild(pos,count)
 	else:animate()
 	var traffic=get_parent()
 	collide(traffic.player,traffic.player.linear_velocity,dt)
 	for c in traffic.fleet:
-		if c.active:collide(c.node,c.dir*c.speed,dt)
+		if c.active and c.node.position.distance_squared_to(pos)<240*240:collide(c.node,c.dir*c.speed,dt)
+
+func single(colors):
+	var result=MultiMesh.new()
+	result.transform_format=MultiMesh.TRANSFORM_3D
+	result.use_colors=true
+	result.mesh=batch.multimesh.mesh
+	result.instance_count=PARTS
+	for i in PARTS:result.set_instance_color(i,colors[i])
+	return result
