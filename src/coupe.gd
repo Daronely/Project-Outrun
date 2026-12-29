@@ -1,0 +1,157 @@
+extends Node3D
+var paint=Color("f55519")
+var black=Color("131922")
+var metal=Color("949fa5")
+var rubber=Color("101217")
+var rims=[]
+var lamps=[]
+var roof=[]
+var steer
+var materials={}
+var inside_parts=[]
+var interior=false
+var lamp_mat=StandardMaterial3D.new()
+
+func material(color:Color):
+	if not materials.has(color):
+		var m=StandardMaterial3D.new()
+		m.albedo_color=color
+		m.roughness=.29 if color==paint else .62
+		m.metallic=.16 if color==paint else .06
+		m.cull_mode=BaseMaterial3D.CULL_DISABLED
+		materials[color]=m
+	return materials[color]
+
+func shape(parent,mesh,p,col):
+	var node=MeshInstance3D.new()
+	node.mesh=mesh
+	node.material_override=material(col)
+	parent.add_child(node)
+	node.position=p
+	return node
+
+func cube(parent,p,size,col):
+	var mesh=BoxMesh.new()
+	mesh.size=size
+	return shape(parent,mesh,p,col)
+
+func disc(parent,p,r,width,col):
+	var mesh=CylinderMesh.new()
+	mesh.top_radius=r
+	mesh.bottom_radius=r
+	mesh.radial_segments=24
+	mesh.rings=1
+	mesh.height=width
+	var node=shape(parent,mesh,p,col)
+	node.rotation.z=PI/2
+	return node
+
+func loft(rows,col):
+	var st=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var prev=[]
+	for row in rows:
+		var z=row[0]
+		var y=row[1]
+		var h=row[2]
+		var w=row[3]
+		var t=row[4]
+		var ring=[Vector3(-w*.91,y,z),Vector3(-w,y+.07,z),Vector3(-w,y+(h-y)*.77,z),Vector3(-t,h,z),Vector3(t,h,z),Vector3(w,y+(h-y)*.77,z),Vector3(w,y+.07,z),Vector3(w*.91,y,z)]
+		if prev.is_empty():
+			for j in range(1,7):
+				for v in [ring[0],ring[j],ring[j+1]]: st.add_vertex(v)
+		else:
+			for j in 8:
+				var k=(j+1)%8
+				for v in [prev[j],prev[k],ring[k],prev[j],ring[k],ring[j]]: st.add_vertex(v)
+		prev=ring
+	for j in range(1,7):
+		for v in [prev[0],prev[j+1],prev[j]]: st.add_vertex(v)
+	st.generate_normals()
+	return shape(self,st.commit(),Vector3.ZERO,col)
+
+func _ready():
+	# Section loft, split rocker panels leave room for the four tyres.
+	loft([[-2.25,-.16,.128,.795,.67],[-1.85,-.16,.24,.89,.76],[-1.65,-.08,.25,.71,.64],[1.68,-.08,.34,.72,.69],[1.91,-.17,.35,.92,.78],[2.22,-.15,.29,.88,.79]],paint)
+	loft([[-1.86,.19,.272,.87,.79],[-1.28,.215,.325,.92,.75],[-.65,.20,.343,.9,.76],[.81,.22,.355,.92,.75],[1.37,.218,.391,.94,.76],[2.12,.20,.355,.91,.8]],paint)
+	loft([[-.91,-.22,.31,.91,.78],[.91,-.22,.35,.927,.8]],paint)
+	roof.append(loft([[-1.06,.31,.36,.78,.70],[-.30,.31,.82,.755,.63],[.57,.31,.85,.77,.65],[1.54,.34,.395,.84,.74]],Color("1a2934")))
+	cube(self,Vector3(0,.852,.17),Vector3(1.52,.052,.96),paint)
+	cube(self,Vector3(0,.005,2.214),Vector3(1.69,.285,.065),black)
+	cube(self,Vector3(0,.218,2.227),Vector3(1.69,.113,.048),rubber)
+	cube(self,Vector3(0,.374,2.034),Vector3(1.74,.043,.21),black)
+	cube(self,Vector3(0,-.153,2.17),Vector3(1.83,.061,.2),black)
+	cube(self,Vector3(0,.018,-2.24),Vector3(1.52,.157,.051),black)
+	cube(self,Vector3(0,-.14,-2.21),Vector3(1.76,.051,.16),rubber)
+	lamp_mat.albedo_color=Color("ff2520")
+	lamp_mat.emission_enabled=true
+	lamp_mat.emission=Color("ff1804")
+	for s in [-1,1]:
+		cube(self,Vector3(s*.888,-.177,0),Vector3(.1,.085,1.9),black)
+		cube(self,Vector3(s*.74,.59,-.674),Vector3(.057,.061,.948),black).rotation.x=-.56
+		cube(self,Vector3(s*.744,.59,1.021),Vector3(.087,.074,1.04),paint).rotation.x=.48
+		cube(self,Vector3(s*.752,.59,.51),Vector3(.045,.5,.085),black)
+		cube(self,Vector3(s*.96,.432,-.64),Vector3(.22,.102,.136),black)
+		cube(self,Vector3(s*.622,.113,-2.246),Vector3(.334,.06,.053),Color("fffcef"))
+		for j in 3:
+			var led=cube(self,Vector3(s*(.384+.157*j),.217,2.256),Vector3(.137,.063,.018),Color.RED)
+			led.material_override=lamp_mat
+		disc(self,Vector3(s*.638,-.085,2.242),.072,.128,metal).rotation=Vector3(PI/2,0,0)
+		cube(self,Vector3(s*.375,.27,.54),Vector3(.56,.78,.15),black).rotation.x=.13
+		cube(self,Vector3(s*.38,.602,.56),Vector3(.308,.235,.18),rubber)
+		for z in [-1.30,1.40]:
+			for j in range(-5,6):
+				var a=j*.259
+				cube(self,Vector3(.888*s,-.17+.426*cos(a),z+.426*sin(a)),Vector3(.097,.052,.124),paint).rotation.x=a
+	for i in 4:
+		var pivot=Node3D.new()
+		add_child(pivot)
+		rims.append(pivot)
+		var side=1 if i%2 else -1
+		disc(pivot,Vector3.ZERO,.34,.249,rubber)
+		disc(pivot,Vector3.ZERO,.252,.255,metal)
+		disc(pivot,Vector3.ZERO,.23,.26,black)
+		for k in 5:
+			cube(pivot,Vector3(side*.132,0,0),Vector3(.012,.444,.026),metal).rotation.x=k*PI/5
+		disc(pivot,Vector3.ZERO,.062,.28,rubber)
+	for s in [-1,1]:
+		disc(self,Vector3(s*.638,-.085,2.31),.057,.012,rubber).rotation=Vector3(PI/2,0,0)
+		for j in 3:
+			cube(self,Vector3(s*(.154+j*.135),-.148,2.228),Vector3(.025,.105,.14),rubber)
+	var liner=cube(self,Vector3(0,.353,-.055),Vector3(1.54,.034,.95),black)
+	inside_parts.append(liner)
+	inside_parts.append(cube(self,Vector3(0,.816,.135),Vector3(1.51,.026,.972),black))
+	for piece in inside_parts:piece.hide()
+	var badge=Label3D.new()
+	badge.text="M  E  R  I  D  I  A  N"
+	badge.font_size=42
+	badge.pixel_size=.00148
+	badge.position=Vector3(0,.022,2.255)
+	badge.outline_size=0
+	add_child(badge)
+	cube(self,Vector3(0,.263,-.61),Vector3(1.58,.242,.4),black)
+	cube(self,Vector3(0,.302,-.403),Vector3(1.5,.012,.02),paint)
+	steer=Node3D.new()
+	add_child(steer)
+	steer.position=Vector3(-.386,.347,-.32)
+	var tor=TorusMesh.new()
+	tor.inner_radius=.15
+	tor.outer_radius=.18
+	shape(steer,tor,Vector3.ZERO,rubber).rotation.x=PI/2
+	cube(steer,Vector3.ZERO,Vector3(.325,.048,.048),black)
+	cube(steer,Vector3(0,.165,0),Vector3(.018,.035,.038),paint)
+	cube(steer,Vector3(0,-.08,0),Vector3(.048,.172,.037),black)
+	cube(self,Vector3(-.39,.386,-.436),Vector3(.36,.114,.03),rubber)
+
+func sync(c):
+	for i in 4:
+		rims[i].position=c.HUBS[i]-Vector3.UP*(c.REST-c.travel[i])
+		rims[i].basis=Basis(Vector3.UP,-c.rack if i<2 else 0)*Basis(Vector3.RIGHT,-c.spin[i])
+	steer.rotation.z=-c.rack*8
+	lamp_mat.emission_energy_multiplier=3. if c.box.brake>.1 or c.hand else .45
+
+func cockpit(active):
+	if active==interior:return
+	interior=active
+	for part in roof:part.visible=not active
+	for part in inside_parts:part.visible=active
