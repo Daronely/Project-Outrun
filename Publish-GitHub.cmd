@@ -12,7 +12,7 @@ if /I not "%LOGIN%"=="Daronely" (
 )
 if not exist .git (
   git init -b main || exit /b 1
-  git add Assets Packages ProjectSettings Checks agent.md README.md README.fa.md Build-Windows.cmd Publish-GitHub.cmd .gitignore || exit /b 1
+  git add Assets Packages ProjectSettings Checks Launcher UNITY.md UNITY.fa.md agent.md README.md README.fa.md Build-Windows.cmd Publish-GitHub.cmd .gitignore || exit /b 1
   git -c user.name=Daronely -c user.email=251741184+Daronely@users.noreply.github.com commit -m "Initial Outrun Unity prototype" || exit /b 1
 )
 gh auth setup-git || exit /b 1
