@@ -1,0 +1,81 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+
+Road graph 972/972 nodes, 1266 links
+PASS connected graph  972
+PASS stationary suspension  (3.0, 0.50969, 74.0)
+PASS M opens menu and starts music
+PASS resume with motor audio off
+PASS ignition blocks drive
+PASS idle with audio
+PASS ignition shuts down
+PASS V cockpit and C rear
+PASS headlights
+PASS G selects manual
+PASS clutch required
+PASS manual stalls in gear
+PASS manual starter interlock
+PASS automatic selects first at rest
+PASS steering alone does not swing camera
+PASS acceleration in city  48.1760410308838
+PASS cockpit
+PASS cockpit keeps exterior shadows
+PASS timing gate  0.53
+PASS 0 to 100 km/h seconds  5.51
+PASS emergency braking metres  38.9449462890625
+PASS reverse  -8.38746166229248
+PASS steering reversals  (-1440.435, 0.507477, 1301.214)
+PASS handbrake turn  -1.75023889541626
+PASS rear lock
+PASS regained road contact
+PASS uneven lane body height  0.65767359733582
+PASS jump and landing, seconds in air  1.88
+PASS reduced grip
+PASS hill crest  22.5554332733154
+PASS expressway km/h  217.035200500488
+PASS manual upshift
+PASS continuous city crossing  (3.0, 0.504285, -762.6962)
+PASS recovery
+PASS held D rights overturned car  0.99999690055847
+PASS upright car cannot self-roll
+PASS traffic level 1  24
+PASS traffic level 2  48
+PASS traffic level 3  80
+PASS traffic level 4  112
+PASS 40 meshes and live signals
+PASS walkers follow density
+PASS moving patrol
+PASS wheels rotate
+PASS walker animation
+PASS very high local coverage
+PASS red signal braking  3.63318042491699
+PASS green signal release  12.0
+PASS turn speed on green  6.7
+PASS patrol yields to stopped player
+PASS patrol detects speeding
+PASS patrol radius
+PASS wanted cap
+PASS arrest countdown
+PASS dispatch backup
+PASS arrest fine
+PASS leave pursuit radius
+PASS clear traffic
+PASS N opens map
+PASS snapped street route  1864.9998550415
+PASS navigation reroute
+PASS waypoint arrival
+PASS map closes
+PASS arcade setting
+PASS drift setting
+PASS clutch disconnects drivetrain
+PASS manual launch without automatic shift  12.1385098457336
+PASS beltway spawn
+PASS highway flow
+PASS curved intersection turn  (1.0, 0.0, 0.0)
+PASS yield to approaching patrol
+PASS safe lane change
+PASS two-body collision  [11.1017684936523, 9.87942790985107]
+PASS chase closes with audible siren  (0.819949, 0.0, 112.2307)
+PASS high speed snap rollover  -0.97951114177704
+PASS rev chime
+PASS engine-off chime
+Failures: 0

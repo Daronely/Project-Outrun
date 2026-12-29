@@ -1,0 +1,81 @@
+extends Node
+var police
+var warning
+var siren
+var beep_clock=0.
+var motor
+var tyres
+var wind
+var volume=.72
+var music_level=.6
+var music=AudioStreamPlayer.new()
+var scrub=0.
+var skid=0.
+var blend=0.
+
+func voice(kind):
+	var src=AudioStreamPlayer.new()
+	var wav=AudioStreamWAV.new()
+	var data=PackedByteArray()
+	data.resize(44100)
+	var rng=RandomNumberGenerator.new()
+	rng.seed=46
+	var low=0.
+	for i in 22050:
+		var t=TAU*i/22050.
+		low=lerpf(low,rng.randf_range(-1,1),.18 if kind==1 else .043)
+		var v=(.48*sin(t*58)+.21*sin(t*116+.23)+.09*sin(t*29)+.075*sin(t*232)+.048*sin(t*348)+.1*low)
+		if kind==1:v=low*.76+(.047*sin(t*753+9*sin(t*13))+.025*sin(t*946+6*sin(t*9)))*(.71+.23*sin(t*7)+.06*sin(t*21))
+		if kind==2:v=low
+		if kind==3:v=.44*sin(t*1060)*minf(1.,i/120.)*clampf((2210-i)/600.,0,1) if i<2210 else 0.
+		if kind==4:v=.36*sin(785*t-194*cos(t))+.094*sin(1570*t-388*cos(t))
+		data.encode_s16(i*2,clampi(int(v*31000),-32767,32767))
+	wav.mix_rate=22050
+	wav.format=AudioStreamWAV.FORMAT_16_BITS
+	wav.loop_mode=AudioStreamWAV.LOOP_FORWARD
+	wav.loop_end=22050
+	wav.data=data
+	src.stream=wav
+	src.volume_db=-70
+	add_child(src)
+	src.play()
+	return src
+func _ready():
+	music.stream=preload("res://menu.ogg")
+	music.volume_db=-80
+	add_child(music)
+	motor=voice(0)
+	tyres=voice(1)
+	wind=voice(2)
+	warning=voice(3)
+	warning.stream.loop_mode=AudioStreamWAV.LOOP_DISABLED
+	warning.stop()
+	siren=voice(4)
+func mix(car,menu,dt):
+	if music.stream==null:return
+	blend=move_toward(blend,1. if menu else 0.,dt*4.)
+	if menu and music_level>0 and not music.playing and not music.stream_paused:music.play()
+	music.volume_db=linear_to_db(maxf(.0001,blend*music_level*.55))
+	if blend==0 or music_level==0:
+		if music.playing:music.stream_paused=true
+	elif music.stream_paused:music.stream_paused=false
+	var v=volume*(1.-blend)
+	beep_clock=maxf(0.,beep_clock-dt)
+	var high=car.box.running and car.box.rpm>=6750
+	var off=not car.box.running and car.gas>.1
+	if (high or off) and not menu and beep_clock<=0:
+		warning.volume_db=linear_to_db(maxf(.0001,v*.48))
+		warning.pitch_scale=1. if high else .52
+		warning.play()
+		beep_clock=.31 if high else .86
+	var proximity=clampf(1.-police.closest/police.radius,0,1) if police.stars else 0.
+	siren.pitch_scale=.88+proximity*.25
+	siren.volume_db=linear_to_db(maxf(.0001,v*proximity*.74))
+	motor.pitch_scale=lerpf(motor.pitch_scale,maxf(.42,car.box.rpm/1740),1-exp(-27*dt))
+	motor.volume_db=linear_to_db(maxf(.0001,v*(.16+.26*car.box.gas))) if car.box.running else -80
+	scrub=move_toward(scrub,1. if car.squeal>.14 else 0.,dt*(1.9 if car.squeal>.14 else 7.))
+	var target=car.squeal*(1.-.63*scrub)
+	skid=lerpf(skid,target,1-exp(-dt*(30 if target>skid else 32)))
+	tyres.pitch_scale=.72+.27*skid+.21*smoothstep(10,150,car.kmh)
+	tyres.volume_db=linear_to_db(maxf(.0001,v*skid*.42))
+	wind.volume_db=linear_to_db(maxf(.0001,v*minf(1,car.kmh/225)*.68))
