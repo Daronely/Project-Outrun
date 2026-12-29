@@ -1,54 +1,21 @@
-<!doctype html><html dir="rtl" lang="fa"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>راهنمای نصب Project Outrun</title><style>body{background:#101820;color:#eef3f8;font:17px/2 Tahoma,sans-serif;margin:3em auto;max-width:780px;padding:0 6%}h1,h2,a{color:#69e8c1}h2{border-top:1px solid #405363;padding-top:1em}pre,code{direction:ltr;unicode-bidi:isolate;background:#243342;border-radius:4px;padding:.2em .35em;font:15px/1.8 Consolas,monospace}pre{overflow:auto;padding:1em}strong{color:#ffd6a2}</style><body><small>PROJECT OUTRUN · v0.1.0 · UNITY 6</small><h1 id="راهنمای-project-outrun">راهنمای Project Outrun</h1>
-<p>این بسته سورس پروژهٔ اصلی Unity 6 است. صحنه، پریفب، متریال و تنظیمات
-گرافیک در نخستین اجرای ابزار ساخت تولید می‌شوند. تا آن زمان خالی بودن
-پوشهٔ Scenes طبیعی است. هنوز روی ویندوز اجرا و تأیید نشده است.</p>
-<h2 id="ساخت-نسخهٔ-ویندوز">ساخت نسخهٔ ویندوز</h2>
-<p>۱. فایل ZIP را کاملاً در مسیر کوتاهی مثل
-<code>C:\Games\Project-Outrun</code> استخراج کن.</p>
-<p>۲. <a href="https://unity.com/download">Unity Hub</a> را نصب کن و
-مجوز مناسب حسابت را فعال کن. از <a
-href="https://unity.com/releases/editor/archive">آرشیو رسمی</a> نسخهٔ
-<strong>6000.0.62f1</strong> را با Hub نصب کن. <a
-href="unityhub://6000.0.62f1/f99f05b3e950">باز کردن نصب همین نسخه در
-Hub</a>. روی ویندوز پشتیبانی پیش‌فرض Windows x64 با Mono کافی است.</p>
-<p>۳. پروژه را در ادیتور باز نگه ندار. فایل
-<strong>Build-Windows.cmd</strong> را اجرا کن. اولین بار برای دریافت
-پکیج‌ها اینترنت لازم است. اگر ادیتور جای دیگری نصب است، در پنجرهٔ CMD داخل
-پوشهٔ پروژه بنویس و مسیر را اصلاح کن.</p>
-<div class="sourceCode" id="cb1"><pre
-class="sourceCode bat"><code class="sourceCode dosbat"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="bu">set</span> <span class="st">&quot;</span><span class="va">UNITY_EDITOR</span>=<span class="st">D:\Unity\6000.0.62f1\Editor\Unity.exe&quot;</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>Build-Windows.cmd</span></code></pre></div>
-<p>۴. در صورت موفقیت، بازی در <code>Build\Windows\Outrun.exe</code> و
-بستهٔ قابل ارسال در <code>Build\Outrun-Windows-x64.zip</code> قرار
-می‌گیرد. <strong>تمام فایل‌های کنار EXE و پوشهٔ Outrun_Data را نگه
-دار.</strong> اگر ساخت شکست خورد، گزارش <code>Build\Windows.log</code>
-را بررسی کن. خطای مجوز را از Hub و خطای دسترسی به پکیج را در Package
-Manager برطرف کن.</p>
-<h2 id="اجرا-و-تنظیم-در-ادیتور">اجرا و تنظیم در ادیتور</h2>
-<p>در Hub با Add project from disk پوشه‌ای را انتخاب کن که Assets و
-Packages در آن هستند. بعد از دریافت پکیج‌ها، از منوی <strong>Tools →
-Project Outrun → Generate Playable Prototype</strong> استفاده کن. صحنهٔ
-Drive باز می‌شود. Play را بزن. برای خروجی گرفتن از همان منو Build Windows
-x64 را انتخاب کن. ابزار تولید مجدد صحنه و پریفب موجود را حفظ می‌کند. اگر
-خواستی هندسهٔ تولیدشده را از صفر بسازی، ابتدا از پوشهٔ پروژه نسخهٔ پشتیبان
-بگیر و پوشهٔ Generated و صحنهٔ Drive.unity را همراه فایل‌های meta از پروژه
-بیرون ببر.</p>
-<h2 id="اولین-رانندگی">اولین رانندگی</h2>
-<p>با W حرکت کن و با A و D بپیچ. S ترمز می‌گیرد و با نگه داشتن آن بعد از
-توقف وارد دنده‌عقب می‌شوی. Space ترمز دستی است. C دوربین را عوض می‌کند و R
-خودرو را به آخرین محل پایدار می‌برد. با Enter چالش را شروع یا تکرار کن.
-زمان از عبور از دروازهٔ اول محاسبه می‌شود. روی نقشه مربع سبز مقصد است و
-نشان نارنجی خودروست.</p>
-<p>با F3 به پیست شتاب، مسیر اسلالوم، رمپ، مسیر کم‌اصطکاک و نقاط شهر برو.
-F1 اطلاعات خودرو و F2 خطوط فیزیک را نمایش می‌دهد. با Esc تنظیمات و تغییر
-کلیدها در دسترس است. جدول کامل در README.md آمده است.</p>
-<h2 id="آزمایش-رانندگی">آزمایش رانندگی</h2>
-<p>برای اجرای آزمایش خودکار در پوشهٔ پروژه، در CMD دستور زیر را اجرا کن.
-برنامه با پایان آزمون بسته می‌شود.</p>
-<div class="sourceCode" id="cb2"><pre
-class="sourceCode bat"><code class="sourceCode dosbat"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>Build\Windows\Outrun.exe <span class="at">-outrunTest</span></span></code></pre></div>
-<p>گزارش در
-<code>%USERPROFILE%\AppData\LocalLow\Daronely\Project Outrun\TrackRun.csv</code>
-ذخیره می‌شود. نتیجهٔ CHECK نیاز به بررسی دارد. قبل از انتشار، بازی عادی و
-این آزمون را روی سیستم مقصد اجرا کن.</p>
+<!doctype html><html dir="rtl" lang="fa"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>راهنمای نصب Project Outrun</title><style>body{background:#101820;color:#eef3f8;font:17px/2 Tahoma,sans-serif;margin:3em auto;max-width:780px;padding:0 6%}h1,h2,a{color:#69e8c1}h2{border-top:1px solid #405363;padding-top:1em}pre,code{direction:ltr;unicode-bidi:isolate;background:#243342;border-radius:4px;padding:.2em .35em;font:15px/1.8 Consolas,monospace}pre{overflow:auto;padding:1em}strong{color:#ffd6a2}</style><body><small>MERIDIAN · WINDOWS x64</small><h2 id="دانلود-بازی-برای-ویندوز-۶۴-بیتی">دانلود بازی برای ویندوز ۶۴
+بیتی</h2>
+<p><strong><a
+href="https://raw.githubusercontent.com/Daronely/Project-Outrun/5e82cc1a34716e4246987d36a9a9df910f17945e/Meridian.exe">دانلود
+لانچر Meridian.exe · حدود ۲٫۳ مگابایت</a></strong></p>
+<p>فایل را در یک پوشهٔ ثابت نگه دار و دوبار روی آن کلیک کن. بار اول حدود
+۳۴ مگابایت دانلود می‌شود و بازی خودکار باز می‌شود. از این به بعد همین
+لانچر را اجرا کن.</p>
+<p><strong><a
+href="https://raw.githubusercontent.com/Daronely/Project-Outrun/5e82cc1a34716e4246987d36a9a9df910f17945e/Meridian-Offline.zip">دانلود
+بستهٔ کامل آفلاین ZIP · حدود ۳۵٫۲ مگابایت</a></strong></p>
+<p>اگر اینترنت ضعیف است یا لانچر به گیت‌هاب وصل نمی‌شود، این بسته را بگیر.
+با <strong>Extract All</strong> همهٔ فایل‌ها را استخراج کن و داخل پوشهٔ
+استخراج‌شده <strong>Meridian.exe</strong> را اجرا کن. پوشهٔ
+<code>payload</code> را کنار آن نگه دار.</p>
+<p>فقط یکی از این دو دانلود کافی است. به نصب Unity یا Godot نیاز نداری.
+گزینه‌های <strong>Source code</strong> پایین ریلیز برای برنامه‌نویس‌ها
+هستند.</p>
+<p><a href="README.md">راهنمای اجرا، کلیدها و به‌روزرسانی</a> · <a
+href="UNITY.fa.md">ساخت نسخهٔ قدیمی Unity</a></p>
 </body></html>
