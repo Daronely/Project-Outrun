@@ -1,0 +1,16 @@
+Library/
+Temp/
+Logs/
+UserSettings/
+obj/
+Build/
+.godot/
+*.csproj
+*.sln
+*.exe
+*.pck
+bin/
+.vs/
+*.user
+*.log
+!Checks/Checks.csproj
