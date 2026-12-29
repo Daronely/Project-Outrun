@@ -1,5 +1,13 @@
 # Project-Outrun
 
+## Meridian · Godot 4.5.1
+
+[Play on Windows](https://github.com/Daronely/Project-Outrun/releases/tag/v2.0.0) · [راهنمای فارسی](Godot/PLAY-FA.txt) · [Godot source and test instructions](Godot/README.md)
+
+Open `Godot/project.godot` to edit the 17-gate driving prototype. The Windows build runs without an editor.
+
+## Unity 6 prototype · v0.1.0
+
 [راهنمای فارسی ساخت و انتشار](README.fa.md) · [Original brief](agent.md)
 
 A Unity 6 greybox driving prototype for Windows x64. The Kestrel R6 is a rear-drive coupe with independent wheel suspension. The city spans a 4.1 km square. Drive freely, run the 15-gate circuit or select a test lane.
