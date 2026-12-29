@@ -2,6 +2,12 @@
 
 A Go launcher for the 64-bit Godot game. Windows 10 or 11 supplies WinHTTP and the native UI. No external Go modules, administrator privileges or updater service are needed. The standalone v2.0.0 game does not call this launcher. Start Meridian.exe to opt in.
 
+## Version 2.2.0
+
+Verification finishes before Play becomes available. The launcher waits for a click or Enter and keeps the update mutex until startup succeeds. Settings are saved in launcher.json beside active.txt. Window size selects windowed mode. Fullscreen and maximized follow the desktop. Only allow-listed display flags and camera arguments are passed to Godot. Arrow keys, Tab, Enter and Esc work alongside the mouse. Camera follow in the launcher overrides the in-game setting at the next launch.
+
+![Home](launcher.png) ![Settings](settings.png)
+
 ## Installation and trust
 
 The client checks the public [stable channel](https://raw.githubusercontent.com/Daronely/Project-Outrun/meridian-data/stable.txt) on every launch. The channel is controlled by publishers with write access to this repository. Requests use the Windows trust store and a fixed HTTPS host and repository. No token, custom URL, external script or redirect is used. A plain HTTP CONNECT proxy set via HTTPS_PROXY is supported. GitHub caching can delay a new version for several minutes.
@@ -14,9 +20,11 @@ A local mutex prevents concurrent updates. Staging and atomic renames preserve t
 
 ## Rebuild
 
-Run from Launcher with Go 1.24 or newer. The published build used Go 1.26.12 on Linux.
+Run from Launcher with Go 1.24 or newer. The published build used Go 1.25.5 on Linux.
 
 ```sh
+# Optional when changing the icon. The resource is checked in.
+go run github.com/akavel/rsrc@v0.10.2 -arch amd64 -ico meridian.ico -o icon_windows_amd64.syso
 go test ./...
 GOOS=windows GOARCH=amd64 go vet ./...
 GOOS=windows GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags '-s -w -H windowsgui' -o Meridian.exe .
@@ -28,11 +36,11 @@ python3 offline.py Meridian.exe /path/to/meridian-data Meridian-Offline.zip
 Use a separate checkout of the meridian-data branch. Keep stable.txt unchanged until both objects are available remotely and tested. Keep prior commits available. The updater does not follow GitHub release tags alone.
 
 1. Export a separate pack from the [Godot source](https://github.com/Daronely/Project-Outrun/tree/godot-2/Godot) with the matching standard Godot editor and Windows templates. Run `godot --headless --import` then `godot --headless --export-pack "Windows Desktop" /path/to/Meridian.pck` in the Godot directory.
-2. Run `python3 package.py 2.1.1 /path/to/windows_release_x86_64.exe /path/to/Meridian.pck /path/to/meridian-data` with a strictly increasing version. Supply the official unmodified Windows release template. The tool reuses unchanged gzip objects.
+2. Run `python3 package.py 2.2.1 /path/to/windows_release_x86_64.exe /path/to/Meridian.pck /path/to/meridian-data` with a strictly increasing version. Supply the official unmodified Windows release template. The tool reuses unchanged gzip objects.
 3. In the data checkout, commit only the new .gz objects and push meridian-data. Verify their hashes over HTTPS. Run the new engine with `--main-pack /path/to/Meridian.pck --headless --fixed-fps 100 -- test` and check a graphical launch.
 4. In that checkout use `printf '%s %s\n' "$(cat release.txt)" "$(git rev-parse HEAD)" > stable.txt`. Review the version, hashes and commit. Commit and push stable.txt to publish. Do not reuse a version number. Existing clients will fetch only changed objects.
 5. For a refreshed offline kit, copy stable.txt to Launcher/baseline.txt, rebuild and retest. Release the launcher itself manually if its code changes. Update the public download links and SHA256SUMS together.
 
 ## Verification
 
-Go tests cover strict version and path validation, first install, unchanged versions, independent engine and pack changes, stale versions, offline launch, partial or corrupt payloads, failed startup, repair and atomic state preservation. Wine 10 testing covered online installation from the live GitHub channel, offline installation, opening the game and redownloading a missing pack while retaining the engine. A separate Wine run of the split engine and pack passed 19 game checks. Native Windows hardware was not available.
+Go tests cover strict version and path validation, first install, unchanged versions, independent engine and pack changes, stale versions, offline launch, partial or corrupt payloads, failed startup, repair and atomic state preservation. Version 2.2.0 passed Go tests and Windows amd64 vet. Wine 10 testing covered local payload installation, online download, Settings, Play and a 1280×720 graphical start. The Windows runtime passed 28 game checks. The test machine used software graphics and dummy audio. Native Windows hardware was unavailable.

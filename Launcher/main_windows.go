@@ -27,13 +27,13 @@ func notice(msg string) {
 	box.Call(0, uintptr(unsafe.Pointer(str(msg))), uintptr(unsafe.Pointer(str("Meridian  /  Outrun 2"))), 0x10)
 }
 
-func runGame(exe, pck string) error {
+func (settings preferences) runGame(exe, pck string) error {
 	dev, e := os.OpenFile(os.DevNull, os.O_RDWR, 0)
 	if e != nil {
 		return e
 	}
 	defer dev.Close()
-	p, e := os.StartProcess(exe, []string{exe, "--main-pack", pck}, &os.ProcAttr{Dir: filepath.Dir(exe), Files: []*os.File{dev, dev, dev}})
+	p, e := os.StartProcess(exe, settings.args(exe, pck), &os.ProcAttr{Dir: filepath.Dir(exe), Files: []*os.File{dev, dev, dev}})
 	if e != nil {
 		return e
 	}
@@ -52,6 +52,7 @@ func runGame(exe, pck string) error {
 type state struct {
 	title   string
 	percent int
+	version string
 }
 
 func main() {
@@ -75,6 +76,8 @@ func main() {
 		return
 	}
 	user.NewProc("SetProcessDPIAware").Call()
+	settingsPath = filepath.Join(dir, "Daronely", "Meridian", "launcher.json")
+	prefs = loadPreferences(settingsPath)
 	hwnd := openWindow()
 	if hwnd == 0 {
 		notice("Could not open Meridian Launcher.")
@@ -84,12 +87,16 @@ func main() {
 	finished := make(chan error, 1)
 	last := state{}
 	l := launcher{filepath.Join(dir, "Daronely", "Meridian"), filepath.Dir(self), fetch, func(s string, n int) {
-		update := state{s, n}
+		update := state{title: s, percent: n}
 		if update != last {
 			changes <- update
 			last = update
 		}
-	}, runGame}
+	}, func(exe, pack, v string) error {
+		changes <- state{"Ready   /   " + v, 100, v}
+		opts := <-play
+		return opts.runGame(exe, pack)
+	}}
 	go func() { finished <- l.start() }()
 	for {
 		var msg [8]uintptr
@@ -113,6 +120,8 @@ func main() {
 			return
 		case s := <-changes:
 			current = s
+			version = s.version
+			ready = version != ""
 			invalidate.Call(hwnd, 0, 0)
 		case <-time.After(25 * time.Millisecond):
 		}

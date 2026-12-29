@@ -71,7 +71,7 @@ func setup(t *testing.T) *fixture {
 		_, err := w.Write(body)
 		return err
 	}
-	f.run = func(exe, pck string) error {
+	f.run = func(exe, pck, version string) error {
 		a, _ := os.ReadFile(exe)
 		b, _ := os.ReadFile(pck)
 		f.started = append(f.started, string(a)+"/"+string(b))
