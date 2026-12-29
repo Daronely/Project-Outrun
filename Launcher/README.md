@@ -57,4 +57,4 @@ The version must match the compiled binary. Never advance the channel before the
 
 ## Verification
 
-Go tests cover strict version and path validation, first install, unchanged versions, independent engine and pack changes, stale versions, offline launch, partial or corrupt payloads, failed startup, repair and atomic state preservation. Version 2.5.0 passed Go tests and Windows amd64 vet. The Windows runtime passed 77 game checks. The test machine used software graphics and dummy audio. Native Windows hardware was unavailable.
+Go tests cover strict version and path validation, first install, unchanged versions, independent engine and pack changes, stale versions, offline launch, partial or corrupt payloads, failed startup, repair and atomic state preservation. Version 2.5.0 passed Go tests and Windows amd64 vet. The Windows runtime passed 93 game checks. The test machine used software graphics and dummy audio. Native Windows hardware was unavailable.
