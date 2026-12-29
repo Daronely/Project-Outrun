@@ -1,24 +1,56 @@
-# Outrun 2 • Meridian 2.7.0
+# Outrun 2 • Meridian 2.8.0
 
-[Windows launcher](https://github.com/Daronely/Project-Outrun/releases/download/v2.7.0/Meridian.exe) · [Offline ZIP](https://github.com/Daronely/Project-Outrun/releases/download/v2.7.0/Meridian-Offline.zip) · [English instructions](#english-quick-start) · [راهنمای فارسی](README.fa.md)
+[Windows launcher](https://github.com/Daronely/Project-Outrun/releases/download/v2.8.0/Meridian.exe) · [Offline ZIP](https://github.com/Daronely/Project-Outrun/releases/download/v2.8.0/Meridian-Offline.zip) · [English instructions](#english-quick-start) · [راهنمای فارسی](README.fa.md)
 
 **اول I را بزن تا موتور روشن شود.** برای دوربین کابین V را بزن و برای نگاه به عقب C را نگه دار.
 
 ![شهر و ترافیک](Launcher/preview.png)
 
-## تازه‌های نسخهٔ ۲٫۷
+## تازه‌های نسخهٔ ۲٫۸
+
+**ساخت شخصیت** در اولین اجرای بازی از لانچر، Character را می‌بینی. روی ردیف‌ها کلیک کن یا با جهت‌ها و Enter چهره، جثه، قد، رنگ پوست، لباس و مو را عوض کن. پیش‌نمایش سه‌بعدی همان مدل پیاده را نشان می‌دهد. Drive تغییرات را ذخیره می‌کند. بعداً در Esc و Settings دوباره Character را انتخاب کن.
+
+![ساخت شخصیت](Launcher/character.png)
+
+**موتورسواری** هر ده مدل از تماس جداگانهٔ چرخ جلو و عقب، تعلیق، کمک تعادل و خم شدن در پیچ استفاده می‌کنند. فرمان، شتاب و سفتی تعلیق هر مدل متفاوت است. وقتی سوار می‌شوی، راکب قبلی از روی موتور برداشته می‌شود. در نمای V فرمان و صفحهٔ سرعت موتور را می‌بینی.
+
+![موتور در شب بارانی](Launcher/motorcycle.png)
+
+**بدنه و کابین** با گرفتن یک ماشین خیابانی، طول، عرض، محل محورها، رنگ و فرم بدنهٔ همان مدل حفظ می‌شود. نمای راننده قسمت جلوی بدنهٔ آن مدل را نشان می‌دهد. طراحی اصلی کابین مشترک است و رنگ، تودوزی، جزئیات و دریچه‌ها با مدل تغییر می‌کنند. انگشت‌های راننده روی فرمان بازطراحی شده‌اند.
+
+**پارکینگ سه‌طبقه** با F3 به Dock parking برو. زیر تابلوی P1 مستقیم برو تا روی P2 قرار بگیری. دو بار به چپ بپیچ تا به رمپ مخالف برسی و به بام P3 بروی. هر دو شیب با حرکت خودرو آزمایش شده‌اند.
+
+![رمپ پارکینگ](Launcher/garage.png)
+
+| کنترل | کاربرد |
+|---|---|
+| Z و X | راهنمای چپ و راست |
+| J | فلاشر |
+| H | بوق |
+| Esc → Settings → Weather | هوای صاف، بارانی یا مه‌آلود |
+| Esc → Settings → Radio folder | باز کردن پوشهٔ موسیقی شخصی |
+
+برای خاموش کردن راهنما یا فلاشر همان کلید را دوباره بزن. باران چسبندگی و بازتاب آسفالت را تغییر می‌دهد. در کابین خودرو برف‌پاک‌کن فعال می‌شود. چراغ‌های ترافیک شب، بازتاب‌های سادهٔ سطح جاده و سایهٔ زیر خودروها و عابران به‌صورت گروهی رسم می‌شوند. برای سیستم ضعیف LOW و ترافیک Light را امتحان کن.
+
+**واکنش شهر** چهار الگوی محتاط، قانون‌مدار، عجول و عصبی روی سرعت و فاصله‌گیری اثر دارند. اگر آمبولانس فعال باشد می‌تواند به سمت تصادف حرکت کند. عابرها از خطر، شلیک، بوق و نشانه‌گیری فرار می‌کنند و گاهی صدای جا خوردن می‌شنوی. مسیر فرار همچنان محدود به پیاده‌رو است. مغازه‌ها، سایبان‌ها و تابلوهای محلی به ساختمان‌ها اضافه شده‌اند.
+
+**تعقیب پیاده** پلیس موقع پیاده شدن خودت را دنبال می‌کند. شلیک در فاصلهٔ صد متری گشت تعقیب مسلحانه را فعال می‌کند. مأمور نزدیک می‌تواند پیاده شود و با دید مستقیم شلیک کند. پس از اصابت، چند ثانیه کنترلت را از دست می‌دهی. در تعقیب، بازیابی، سفر سریع و تعویض خودرو با F4 بسته است. از چهار ستاره به بالا، گشت‌ها برای بستن مسیر جلو هماهنگ می‌شوند. شلیک به بخش بالای موتور می‌تواند راکب را بیندازد و موتور را قابل استفاده باقی بگذارد. برخورد به محدودهٔ پنجرهٔ خودروهای ترافیک شیشه را می‌شکند. ضربه به سر، تنه و پا روی بخش‌های متفاوت رگدال نیرو وارد می‌کند.
+
+**رادیوی شخصی** از Settings گزینهٔ Radio folder را باز کن. فایل‌های MP3 یا OGG Vorbis خودت را با نام‌های مرتب مثل 01 و 02 آنجا کپی کن و بازی را دوباره اجرا کن. اولین ده فایل معتبر به ترتیب نام خوانده می‌شوند. حداکثر حجم هر فایل ۲۴ مگابایت و کل فهرست ۱۲۰ مگابایت است. اگر فهرست خالی باشد دو قطعهٔ قبلی پخش می‌شوند. فایل‌ها روی دستگاه تو می‌مانند.
+
+## کنترل‌های رانندگی و پیاده‌روی
 
 **سوار شدن در خیابان** — کنار یک ماشین یا موتور متوقف در فاصلهٔ کمتر از ۴٫۶ متر F را بزن. شخصیت تا کنار وسیله راه می‌رود و برای ماشین در را باز می‌کند. با حرکت دستی می‌توانی نزدیک شدن را لغو کنی. اگر مسیر کناری مسدود است از سمت دیگر امتحان کن. با I استارت بزن.
 
-از بین مدل‌های ترافیک، ۲۴ خودرو و هر ۱۰ موتور قابل استفاده‌اند. گشت، آمبولانس، اتوبوس، مینی‌بوس و دو کامیون سنگین مستثنا هستند. بازی فقط یک وسیلهٔ فعال برای بازیکن نگه می‌دارد. انتخاب خیابانی جای ماشین قبلی را در صحنه می‌گیرد و برای اجرای بعدی ذخیره نمی‌شود. خودروها کابین مشترک دارند. موتورها از مدل ساده‌شدهٔ تعادل و تعلیق استفاده می‌کنند.
+از بین مدل‌های ترافیک، ۲۴ خودرو و هر ۱۰ موتور قابل استفاده‌اند. گشت، آمبولانس، اتوبوس، مینی‌بوس و دو کامیون سنگین مستثنا هستند. بازی فقط یک وسیلهٔ فعال برای بازیکن نگه می‌دارد. انتخاب خیابانی جای ماشین قبلی را در صحنه می‌گیرد و برای اجرای بعدی ذخیره نمی‌شود. خودروها کابین مشترک دارند. موتورها کمک تعادل فعال دارند.
 
 **پیاده‌روی** — دوربین سوم‌شخص را در توقف مستقل بچرخان. برای رفتن روی جدول کوتاه مستقیم راه برو. V نمای اول‌شخص را هنگام سوار و پیاده شدن حفظ می‌کند. دویدن به سمت دیوار معمولاً باعث افتادن نمی‌شود. در ضربهٔ شدید یا خروج با سرعت، بدن با ده قسمت و نه مفصل حرکت می‌کند. لکه روی سطح زمین قرار می‌گیرد و طی حدود ۲۰ ثانیه محو می‌شود.
 
 **کنترل‌های پیاده** — چرخ ماوس بین مشت و کلت جابه‌جا می‌شود. با کلیک چپ حمله کن. دیوار و خودرو جلوی شلیک را می‌گیرند. در خیابان، خودروها برای شخصیت پیاده ترمز می‌کنند. عابران لباس تابستانی، تاپ و شلوارک هم دارند.
 
-**رادیو** — در وسیلهٔ نقلیه R را بزن تا به ترتیب Night Express، سپس Sunlit Boulevard و بعد سکوت انتخاب شود. دو آهنگ بی‌کلام پس از پایان به‌صورت خودکار عوض می‌شوند. منو و پیاده‌روی رادیو را موقتاً متوقف می‌کنند. Music بلندی موسیقی را تغییر می‌دهد. بازیابی خودرو به B منتقل شده است. اگر کلیدها شخصی‌سازی شده‌اند Controls را بررسی کن.
+**رادیو** — در صورت خالی بودن پوشهٔ شخصی، در وسیلهٔ نقلیه R را بزن تا به ترتیب Night Express، سپس Sunlit Boulevard و بعد سکوت انتخاب شود. دو آهنگ بی‌کلام پس از پایان به‌صورت خودکار عوض می‌شوند. منو و پیاده‌روی رادیو را موقتاً متوقف می‌کنند. Music بلندی موسیقی را تغییر می‌دهد. بازیابی خودرو به B منتقل شده است. اگر کلیدها شخصی‌سازی شده‌اند Controls را بررسی کن.
 
-**نور و کابین** — آینه‌ها شب‌ها با فاصلهٔ زمانی بیشتر به‌روزرسانی می‌شوند. نزدیک‌ترین سه چراغ خیابان در HIGH و یک چراغ در LOW روشن می‌شوند. صندلی عقب، پوشش چرخ‌ها، انگشت‌های راننده و بافت آسفالت تغییر کرده‌اند. تغییر دنده و کلید چراغ صدا دارند.
+**نور و کابین** — آینه‌ها شب‌ها با فاصلهٔ زمانی بیشتر به‌روزرسانی می‌شوند. نزدیک‌ترین دو چراغ خیابان در HIGH و یک چراغ در LOW روشن می‌شوند. صندلی عقب، پوشش چرخ‌ها، انگشت‌های راننده و بافت آسفالت تغییر کرده‌اند. تغییر دنده و کلید چراغ صدا دارند.
 
 ## کابین و کنترل خودرو
 
@@ -50,7 +82,7 @@
 
 **اگر لانچر ۲٫۲ داری، پاک کردن بازی لازم نیست.** نسخهٔ قدیمی فقط بازی را ارتقا می‌دهد. برای دریافت قابلیت به‌روزرسانی خود لانچر، یک بار آن را ببند و Meridian.exe جدید را جایگزین کن. وقتی بازی جدید از لانچر قدیمی باز شده باشد در منوی Esc می‌توانی با F5 صفحهٔ دانلود مستقیم را باز کنی.
 
-از نسخهٔ ۲٫۳ به بعد، در صورت انتشار لانچر جدید، Yes را بزن تا فایل دریافت و بررسی شود، لانچر بسته شود و نسخهٔ جدید در همان مسیر باز شود. No ارتقا را تا اجرای بعدی عقب می‌اندازد. تنظیمات و رکوردت جدا ذخیره می‌شوند. اگر موتور قبلی سالم باشد، ارتقای داده‌های بازی از ۲٫۶ حدود ۲٫۸ مگابایت دانلود دارد. برای اولین نصب آنلاین حدود ۳۶٫۸ مگابایت دریافت می‌شود. وقتی Ready را دیدی، Play را بزن.
+از نسخهٔ ۲٫۳ به بعد، در صورت انتشار لانچر جدید، Yes را بزن تا فایل دریافت و بررسی شود، لانچر بسته شود و نسخهٔ جدید در همان مسیر باز شود. No ارتقا را تا اجرای بعدی عقب می‌اندازد. تنظیمات و رکوردت جدا ذخیره می‌شوند. اگر موتور قبلی سالم باشد، ارتقای داده‌های بازی از ۲٫۷ حدود ۲٫۹ مگابایت دانلود دارد. برای اولین نصب آنلاین حدود ۳۶٫۸ مگابایت دریافت می‌شود. وقتی Ready را دیدی، Play را بزن.
 
 ![لانچر متناسب با صفحه‌نمایش](Launcher/launcher.png)
 
@@ -153,6 +185,11 @@
 
 ## English quick start
 
+Choose a face, build, height, complexion, jacket and hair at first launch. Reopen Character in Settings. Select Weather for rain, reduced grip, wipers or fog. Use H for the horn, Z and X for indicators and J for hazards. Settings → Radio folder accepts up to ten local MP3 or Ogg Vorbis files in name order. Restart after adding tracks. The limits are 24 MB per file and 120 MB total.
+
+F3 → Dock parking starts at the P1 ramp. Drive straight to P2, then take two left turns to the second ramp. Street vehicles retain their exterior dimensions. Motorcycles use two independent contact points, assisted balance and individual tuning. On foot, a nearby patrol responds to shooting and can pursue and incapacitate the player. Recovery and travel are disabled during a chase.
+
+
 Download Meridian.exe once to replace the 2.2 launcher, or extract the full offline ZIP with its payload folder. No uninstall is needed. The launcher from version 2.3 onward scales to the primary screen and asks before updating itself. Yes downloads, verifies, replaces and restarts it. No defers the update. Select window size, display and camera in Settings, then choose Save & back and Play. Windows 10/11 x64 and OpenGL 3.3 are required. The executable is unsigned.
 
 Press I to start or stop the engine. Press F to exit or re-enter nearby. A moving exit triggers a tumble. Use Shift to run, C or Ctrl to crouch and Space to jump. F4 cycles ten vehicles at rest in free drive. V switches walking views. Use WASD to drive, Space for handbrake, C for rear view, V for cockpit, L for lights and Esc for the menu. B recovers your car. R cycles two instrumental tracks and silence. On foot scroll to switch between fists and pistol, then click to attack. When overturned below 18 km/h, hold A or D to roll upright. F1/F2 show diagnostics, F3 travels and Enter starts the circuit. On an Xbox layout use View for ignition, Start for pause, X for clutch and shoulders for gears.
@@ -167,7 +204,7 @@ Exceed 105 km/h in town or 140 on the beltway within 100 m of a patrol to start 
 
 ## Verification and source
 
-The Windows 4.5.1 runtime passed 129 checks in Wine 10. The Linux simulation completed 17 gates in 219.28 seconds. Acceleration to 100 km/h took 5.51 seconds. The expressway test reached 217.04 km/h. Native Windows performance, hardware audio and controller feel remain unverified.
+The Windows 4.5.1 runtime passed 155 checks in Wine 10. The Linux simulation completed 17 gates in 219.28 seconds. Acceleration to 100 km/h took 5.51 seconds. The expressway test reached 217.04 km/h. Native Windows performance, hardware audio and controller feel remain unverified.
 
 - [Godot game and tests](https://github.com/Daronely/Project-Outrun/tree/main/Godot) · [Launcher build and publishing](Launcher/README.md)
 - [Design brief](agent.md) · [Legacy Unity](UNITY.md) · [نسخهٔ قدیمی یونیتی](UNITY.fa.md)
