@@ -38,12 +38,22 @@ func run():
 	verify(root.walker.visible,"exit via F")
 	press(KEY_V)
 	verify(root.walker.first,"first person walk")
+	await ticks(72)
+	press(KEY_C)
+	await ticks(26)
+	verify(root.walker.blend>.9 and root.walker.capsule.shape.height<1.2,"crouch reduces clearance")
+	press(KEY_C)
+	await ticks(29)
+	press(KEY_SPACE)
+	await ticks(14)
+	verify(root.walker.velocity.y>1.,"jump impulse")
+	await ticks(75)
 	var from=root.walker.position
-	for i in 12:
-		root.walker.walk(.01,Vector2.UP)
-		await ticks(1)
+	for i in 14:root.walker.walk(.01,Vector2.UP)
+	await ticks(10)
 	verify(root.walker.position.distance_to(from)>.12,"walking moves capsule")
 	press(KEY_F)
+	await ticks(73)
 	verify(not root.walker.visible,"enter via F")
 	car.hand=false
 	car.brake=0
@@ -212,7 +222,7 @@ func run():
 	traffic.crowd.collide(probe,Vector3.RIGHT*12,.04)
 	probe.queue_free()
 	verify(traffic.crowd.falls>before_falls,"pedestrian impact triggers ragdoll")
-	verify(traffic.crowd.get_child(-1).get_child_count()==11,"six bodies and five joints")
+	verify(traffic.crowd.get_children().any(func(g):return g.get_child_count()==19),"ten bodies and nine joints")
 	verify(traffic.crowd.first_pose!=walker,"walker animation")
 	verify(traffic.fleet.filter(func(c):return c.active and c.node.position.distance_to(car.position)<110).size()>12,"very high local coverage")
 	traffic.level=1
@@ -317,6 +327,7 @@ func run():
 			car.wheel_speed.fill(18./car.R)
 			await ticks(40)
 			verify(not n.freeze,"pole breaks away",target)
+			verify(n.collision_mask&2 and n in root.city.loose,"fallen lamp can be struck again")
 			found=true
 			break
 		if found:break
@@ -325,6 +336,37 @@ func run():
 	verify(car.contact==4,"dock parking spawn")
 	await stage(15)
 	verify(car.contact==4,"viaduct spawn")
+	await stage(0)
+	car.shell.dent(Vector3(.7,0,-2.14),9.)
+	verify(car.shell.bumpers[-1].visible and car.shell.bumpers[-1].rotation.z<-.1,"bumper hanging on one side")
+	car.shell.repair()
+	for i in 10:
+		car.choose_vehicle(i)
+		await ticks(4)
+		verify(car.shell.glass.visible and car.profile==car.FLEET[i] and car.mass==car.profile[1] and car.shell.cabin.mirrors.size()==3,"car and mirror rig "+str(i))
+	car.choose_vehicle(0)
+	root.solar_time=.77
+	root.lighting_clock=1.
+	root.daylight(.1)
+	verify(root.was_dark and car.shell.lit and root.city.lamp_pool.size()>0,"night illumination")
+	car.choose_vehicle(0)
+	verify(car.shell.lit,"night headlights survive vehicle change")
+	root.solar_time=.38
+	root.lighting_clock=1.
+	root.daylight(.1)
+	var cockpit=car.shell.cabin
+	cockpit.update(car,.01)
+	car.box.gear=2 if car.box.gear!=2 else 1
+	cockpit.update(car,.2)
+	verify(cockpit.hands[1].position.x>-.11,"right hand reaches gear lever")
+	cockpit.update(car,.52)
+	verify(cockpit.hands[1].position.x<-.16,"right hand returns to wheel")
+	car.linear_velocity=Vector3.FORWARD*13.
+	press(KEY_F)
+	verify(root.walker.visible and root.walker.roll>1,"moving exit starts tumble")
+	await ticks(240)
+	verify(root.walker.roll<=0 and root.walker.is_on_floor(),"tumble recovery")
+	root.recover()
 
 	root.stats=true
 	root.debug=true

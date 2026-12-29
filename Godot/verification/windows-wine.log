@@ -3,11 +3,13 @@ Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
 Road graph 1073/1073 nodes, 1367 links
 PASS exit via F
 PASS first person walk
+PASS crouch reduces clearance
+PASS jump impulse
 PASS walking moves capsule
 PASS enter via F
 PASS manual bindings
 PASS connected graph  1073
-PASS stationary suspension  (3.0, 0.509809, 74.0)
+PASS stationary suspension  (3.0, 0.509935, 74.0)
 PASS Esc opens menu and starts music
 PASS resume with motor audio off
 PASS ignition blocks drive
@@ -21,14 +23,14 @@ PASS manual stalls in gear
 PASS manual starter interlock
 PASS automatic selects first at rest
 PASS steering alone does not swing camera
-PASS acceleration in city  48.1760513305664
+PASS acceleration in city  48.1760581970215
 PASS cockpit
 PASS cockpit keeps exterior shadows
 PASS timing gate  0.53
 PASS 0 to 100 km/h seconds  5.51
 PASS emergency braking metres  38.9449462890625
 PASS reverse  -8.38746166229248
-PASS steering reversals  (-1440.551, 0.50596, 1301.281)
+PASS steering reversals  (-1441.817, 0.50957, 1301.337)
 PASS handbrake turn  -1.67999279499054
 PASS rear lock
 PASS regained road contact
@@ -52,7 +54,7 @@ PASS moving patrol
 PASS wheels rotate
 PASS pedestrian catalog
 PASS pedestrian impact triggers ragdoll
-PASS six bodies and five joints
+PASS ten bodies and nine joints
 PASS walker animation
 PASS very high local coverage
 PASS red signal braking  3.63318042491699
@@ -82,16 +84,34 @@ PASS highway flow
 PASS curved intersection turn  (1.0, 0.0, 0.0)
 PASS yield to approaching patrol
 PASS safe lane change
-PASS two-body collision  [10.968225479126, 9.76975440979004]
+PASS two-body collision  [11.0875225067139, 7.56827831268311]
 PASS chase closes with audible siren  (0.810896, 0.0, 112.1479)
 PASS high speed snap rollover  -0.97909170389175
 PASS rev chime
 PASS engine-off chime
-PASS wall stops car and glass breaks  (-1499.998, 0.484268, 1203.578)
+PASS wall stops car and glass breaks  (-1499.805, 0.509376, 1203.636)
 PASS detached front bumper and localized dent
 PASS recover restores body
 PASS pole breaks away  (-12.85, 0.0, 17.6)
+PASS fallen lamp can be struck again
 PASS nearby breakable props
 PASS dock parking spawn
 PASS viaduct spawn
+PASS bumper hanging on one side
+PASS car and mirror rig 0
+PASS car and mirror rig 1
+PASS car and mirror rig 2
+PASS car and mirror rig 3
+PASS car and mirror rig 4
+PASS car and mirror rig 5
+PASS car and mirror rig 6
+PASS car and mirror rig 7
+PASS car and mirror rig 8
+PASS car and mirror rig 9
+PASS night illumination
+PASS night headlights survive vehicle change
+PASS right hand reaches gear lever
+PASS right hand returns to wheel
+PASS moving exit starts tumble
+PASS tumble recovery
 Failures: 0

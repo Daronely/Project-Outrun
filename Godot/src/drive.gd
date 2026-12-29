@@ -128,6 +128,7 @@ func _ready():
 	add_child(city)
 	nav.setup(city)
 	add_child(car)
+	if not sim and cfg.get_value("config","vehicle",0):car.choose_vehicle(clampi(cfg.get_value("config","vehicle",0),0,9))
 	traffic.process_mode=Node.PROCESS_MODE_PAUSABLE
 	traffic.player=car
 	traffic.city=city
@@ -155,10 +156,14 @@ func _ready():
 		gate.add_child(bar)
 	quality()
 	travel(0)
-	tip="I   Ignition      G   Gearbox      V   View      M   Map      F   Walk      Esc   Menu"
+	tip="I   Ignition      G   Gearbox      V   View      M   Map      F   Walk      F4   Vehicle      Esc   Menu"
 	fade=7.
 	if OS.has_feature("editor") and "foot" in args:walker.exit_car(car)
 	if "cockpit" in args:rig.inside=true
+	if "studio" in args:
+		car.box.ignition(false)
+		fade=0.
+	if "night" in args:solar_time=.77
 	if "race" in args:start_race()
 	if "pause" in args:menu(1)
 	if OS.has_feature("editor") and "atlas" in args:
@@ -185,6 +190,7 @@ func save():
 	cfg.set_value("config","fines",traffic.police.fines)
 	cfg.set_value("config","manual",car.box.manual)
 	cfg.set_value("config","music",audio.music_level)
+	cfg.set_value("config","vehicle",car.variant)
 	cfg.set_value("config","response",rig.response)
 	cfg.set_value("race","best",record)
 	cfg.set_value("config","volume",audio.volume)
@@ -391,14 +397,28 @@ func handle_input(e):
 		elif code==KEY_F3 and page==2:menu(0)
 		return
 	var k=keys.find_key(code) if code!=-1 else PAD.find_key(pad)
+	if code==KEY_F4 and not walker.visible and next<0:
+		if car.kmh<2:
+			car.choose_vehicle((car.variant+1)%car.FLEET.size())
+			tip=car.profile[0]+"   /   "+car.drive_name()+"   /   "+str(car.mass)+" KG"
+			save()
+		else:tip="Stop to change vehicle"
+		fade=3.
+		return
 	if k=="Interact":
 		if walker.visible:
 			if walker.position.distance_to(car.position)<3.35 and not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(walker.position+Vector3.UP,car.position,1)):
-				walker.park()
+				walker.board(car)
 				rig.reset()
 		elif next<0 and not walker.exit_car(car):
 			tip="Stop on level ground with room beside the door"
 			fade=3.
+		return
+	if walker.visible and code==KEY_C:
+		walker.crouch=not walker.crouch
+		return
+	if walker.visible and code==KEY_SPACE:
+		walker.jump=true
 		return
 	if walker.visible and k=="View":
 		walker.first=not walker.first
@@ -427,9 +447,40 @@ func handle_input(e):
 				car.box.select(car.box.gear+(1 if k=="Gear up" else -1),car.speed,pedal)
 		"Circuit":start_race()
 
+var solar_time=.38
+var lighting_clock=1.
+func daylight(dt):
+	solar_time=fmod(solar_time+dt/1200.,1.)
+	lighting_clock+=dt
+	if lighting_clock<.2:return
+	lighting_clock=0.
+	var sun=sin(solar_time*TAU)
+	var daylight_level=smoothstep(-.24,.34,sun)
+	var dusk=exp(-pow(sun*5,2))
+	var env=rig.environment
+	var sky=env.sky.sky_material
+	light.rotation_degrees=Vector3(-sun*68.,-34.+(solar_time-.38)*155.,0)
+	light.light_energy=daylight_level*.72
+	light.light_color=Color("fff0d6").lerp(Color("ff9c54"),dusk)
+	env.ambient_light_energy=.25+.32*daylight_level
+	env.ambient_light_color=Color("627eb9").lerp(Color("c2d4eb"),daylight_level)
+	sky.sky_top_color=Color("051329").lerp(Color("447eb6"),daylight_level)
+	sky.sky_horizon_color=Color("152849").lerp(Color("f4ece2"),daylight_level).lerp(Color("ed8854"),dusk*.82)
+	sky.ground_horizon_color=sky.sky_horizon_color
+	env.fog_light_color=sky.sky_horizon_color
+	env.fog_density=.00148+.00088*(1.-daylight_level)
+	var night=daylight_level<.34
+	if night and not was_dark:car.shell.set_lights(true)
+	if was_dark and not night:car.shell.set_lights(false)
+	was_dark=night
+	city.street_lights(focus(),night)
+
+var was_dark=false
+
 func _process(dt):
 	frame+=1
 	if not page or frame==1:
+		daylight(dt)
 		if walker.visible:walker.follow(rig)
 		else:rig.follow(dt,held("Look back"))
 		city.stream(focus())

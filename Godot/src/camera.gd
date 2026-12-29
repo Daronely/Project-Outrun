@@ -49,13 +49,14 @@ func follow(dt,behind):
 	var k=clampf(car.kmh/230,0,1)
 	var jolt=sin(Time.get_ticks_msec()*.061)*(.003*k+.036*car.shock)
 	car.shell.cockpit(inside and not behind)
+	set_cull_mask_value(3,not car.shell.interior)
 	if behind!=previous:cut=true
 	previous=behind
 	if inside and not behind:
 		head=head.lerp(-a*.0024,1-exp(-10*dt))
-		global_position=t*(Vector3(-.386,.644,.228)+head+Vector3.UP*jolt*.5)
+		global_position=t*(Vector3(-.386,.654,.199)+head+Vector3.UP*jolt*.5)
 		var heading=Basis.looking_at(-t.basis.z) if absf(t.basis.z.y)<.98 else t.basis
-		global_basis=t.basis.orthonormalized().slerp(heading,.36)*Basis(Vector3.UP,orbit)*Basis(Vector3.RIGHT,pitch-.153)
+		global_basis=t.basis.orthonormalized().slerp(heading,.36)*Basis(Vector3.UP,orbit)*Basis(Vector3.RIGHT,pitch-.206)
 		fov=cockpit_fov
 		return
 	var f=-t.basis.z

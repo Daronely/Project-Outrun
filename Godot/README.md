@@ -4,6 +4,10 @@ A standalone, single-player greybox driving prototype built from scratch in Godo
 
 [راهنمای اجرای بازی به فارسی](PLAY-FA.txt)
 
+## Cockpit and vehicles
+
+At rest in free drive, cycle vehicles with F4. The ten profiles in src/car.gd share the wheelbase and collision envelope. Profiles select different body meshes, mass, engine torque, front/rear split and cabin finishes. The dashboard uses two instrument viewports and three staggered rear camera feeds. Press F to leave or re-enter, Shift to run, C or Ctrl to crouch and Space to jump. Moving exits use a sliding capsule and a blended roll. Traffic pedestrians use jointed physics.
+
 ## Play
 
 On Windows x64, extract the package and double-click Meridian.exe, then select Play. Keep the payload directory beside the launcher. No engine install or network connection is required. Use an up-to-date OpenGL 3.3 graphics driver. This independent build is unsigned.
@@ -41,6 +45,6 @@ godot --headless --fixed-fps 100 -- lap
 godot --headless --fixed-fps 100 Bench.tscn -- brake
 ```
 
-For the launcher, pair the pack with the unmodified Godot 4.5.1 Windows x64 release template. Run `runtime.exe --main-pack Meridian.pck --headless --fixed-fps 100 -- test`. Wine 10 passed all 93 checks. The Linux simulation completed the 17-gate run in 221.19 s. See verification/ for logs. Headless checks use defaults and leave personal key bindings and records untouched. No native Windows benchmark or speaker listening test was available.
+For the launcher, pair the pack with the unmodified Godot 4.5.1 Windows x64 release template. Run `runtime.exe --main-pack Meridian.pck --headless --fixed-fps 100 -- test`. Wine 10 passed all 113 checks. The Linux simulation completed the 17-gate run in 219.28 s. See verification/ for logs. Headless checks use defaults and leave personal key bindings and records untouched. No native Windows benchmark or speaker listening test was available.
 
 Godot and third-party notices are included in GODOT-LICENSE.txt and GODOT-COPYRIGHT.txt. Barlow Condensed is included under the SIL Open Font License in fonts/OFL.txt.

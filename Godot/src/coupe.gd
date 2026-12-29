@@ -1,8 +1,5 @@
 extends Node3D
 var paint=Color("ff5626")
-var readout=Label3D.new()
-var gauges=[]
-var gloves=[]
 var black=Color("131922")
 var metal=Color("949fa5")
 var rubber=Color("101217")
@@ -19,8 +16,8 @@ func set_lights(enabled):
 	for lamp in lamps:lamp.visible=lit
 
 var roof=[]
-var steer
 var materials={}
+var outside_parts=[]
 var inside_parts=[]
 var interior=false
 var lamp_mat=StandardMaterial3D.new()
@@ -135,7 +132,7 @@ func _ready():
 	bodywork()
 	# Glasshouse, crown and sculpted front and rear fascias.
 	roof.append(loft([[-1.098,.298,.36,.778,.704],[-.61,.305,.667,.772,.675],[-.29,.31,.802,.741,.621],[.09,.312,.855,.74,.62],[.49,.317,.842,.753,.626],[.83,.327,.764,.768,.65],[1.28,.343,.524,.793,.707],[1.62,.354,.392,.811,.734]],Color("173247")))
-	loft([[-.31,.79,.812,.628,.57],[-.13,.822,.855,.657,.577],[.22,.846,.872,.665,.575],[.51,.823,.859,.66,.575],[.78,.758,.795,.67,.61]],paint)
+	outside_parts.append(loft([[-.31,.79,.812,.628,.57],[-.13,.822,.855,.657,.577],[.22,.846,.872,.665,.575],[.51,.823,.859,.66,.575],[.78,.758,.795,.67,.61]],paint))
 	bumpers[-1]=loft([[-2.26,-.165,.17,.779,.655],[-2.107,-.186,.20,.824,.733],[-1.85,-.167,.229,.842,.776]],paint)
 	bumpers[1]=loft([[1.852,-.156,.289,.867,.793],[2.12,-.184,.331,.87,.802],[2.24,-.151,.303,.811,.747]],paint)
 	loft([[2.13,-.11,.19,.852,.802],[2.26,-.13,.199,.82,.778],[2.276,-.092,.18,.772,.735]],rubber)
@@ -149,8 +146,6 @@ func _ready():
 	glass=roof[1]
 	panels.append_array(bumpers.values())
 	for panel in panels:original.append(panel.mesh)
-	lever=cube(self,Vector3(0,.22,-.16),Vector3(.04,.19,.04),black)
-	cube(lever,Vector3(0,.1,0),Vector3(.068,.063,.068),paint)
 	lamp_mat.albedo_color=Color("ff2520")
 	lamp_mat.emission_enabled=true
 	lamp_mat.emission=Color("ff1804")
@@ -159,7 +154,7 @@ func _ready():
 		cube(self,Vector3(s*.72,.582,-.675),Vector3(.057,.061,.948),black).rotation.x=-.56
 		cube(self,Vector3(s*.721,.588,1.054),Vector3(.115,.093,1.06),paint).rotation.x=.48
 		cube(self,Vector3(s*.752,.59,.51),Vector3(.045,.5,.085),black)
-		cube(self,Vector3(s*.96,.432,-.64),Vector3(.22,.102,.136),black)
+		outside_parts.append(cube(self,Vector3(s*.96,.432,-.64),Vector3(.22,.102,.136),black))
 		# Recessed twin blades, shoulder trim and rear deck lip.
 		cube(self,Vector3(s*.588,.084,-2.253),Vector3(.408,.10,.045),black)
 		lens.albedo_color=Color("9fb3c4")
@@ -186,14 +181,14 @@ func _ready():
 		cube(self,Vector3(s*.38,.602,.56),Vector3(.308,.235,.18),rubber)
 		cube(self,Vector3(s*.915,.196,.424),Vector3(.032,.032,.191),metal)
 		cube(self,Vector3(s*.944,.082,.752),Vector3(.037,.129,.367),rubber).rotation.x=.20
-		cube(self,Vector3(s*.951,.473,-.635),Vector3(.188,.026,.097),paint)
+		outside_parts.append(cube(self,Vector3(s*.951,.473,-.635),Vector3(.188,.026,.097),paint))
 		for j in 4:
 			cube(self,Vector3(s*(.55+j*.061),.071,2.273),Vector3(.039,.042,.035),Color("343a42"))
 	roof[0].cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	set_lights(false)
 	cube(self,Vector3(0,.031,2.282),Vector3(.442,.108,.028),Color("c0c6c1"))
 	var plate=Label3D.new()
-	plate.text="MD  •  240"
+	plate.text="MD  •  260"
 	plate.font_size=42
 	plate.pixel_size=.00168
 	plate.modulate=Color("16222d")
@@ -229,7 +224,7 @@ func _ready():
 	cube(self,Vector3(0,-.116,2.257),Vector3(.84,.038,.086),metal)
 	var liner=cube(self,Vector3(0,.087,-.055),Vector3(1.59,.034,1.34),black)
 	inside_parts.append(liner)
-	inside_parts.append(cube(self,Vector3(0,.798,.135),Vector3(1.51,.032,1.076),black))
+	inside_parts.append(cube(self,Vector3(0,.847,.175),Vector3(1.56,.024,1.14),black))
 	for piece in inside_parts:
 		piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		piece.hide()
@@ -240,98 +235,93 @@ func _ready():
 	badge.position=Vector3(0,.145,2.281)
 	badge.outline_size=0
 	add_child(badge)
-	cube(self,Vector3(0,.219,-.61),Vector3(1.58,.33,.4),black)
-	cube(self,Vector3(0,.302,-.403),Vector3(1.5,.012,.02),paint)
-	steer=Node3D.new()
-	add_child(steer)
-	steer.position=Vector3(-.386,.366,-.284)
-	var tor=TorusMesh.new()
-	tor.inner_radius=.15
-	tor.outer_radius=.18
-	shape(steer,tor,Vector3.ZERO,rubber).rotation.x=PI/2
-	cube(steer,Vector3.ZERO,Vector3(.325,.048,.048),black)
-	cube(steer,Vector3(0,.165,0),Vector3(.018,.035,.038),paint)
-	cube(steer,Vector3(0,-.08,0),Vector3(.048,.172,.037),black)
-	cube(self,Vector3(-.39,.386,-.436),Vector3(.36,.114,.03),rubber)
-
-	cube(steer,Vector3(0,0,.03),Vector3(.116,.083,.05),rubber)
-	cube(steer,Vector3(0,0,.058),Vector3(.05,.022,.008),paint)
-	for side in [-1,1]:
-		var glove=cube(self,Vector3.ZERO,Vector3(.064,.091,.069),Color("343f50"))
-		gloves.append(glove)
-		var sleeve=cube(self,Vector3.ZERO,Vector3(.078,.08,.28),Color("243044"))
-		gloves.append(sleeve)
-		cube(self,Vector3(side*.741,.269,-.036),Vector3(.075,.236,.84),black)
-		cube(self,Vector3(side*.702,.35,-.036),Vector3(.018,.012,.84),paint)
-	for j in 17:
-		var light=cube(self,Vector3(-.518+j*.016,.424,-.411),Vector3(.012,.009,.006),Color("47ecc1") if j<13 else paint)
-		light.material_override=light.material_override.duplicate()
-		light.material_override.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-		gauges.append(light)
-	readout.position=Vector3(-.388,.385,-.407)
-	readout.font_size=42
-	readout.pixel_size=.00094
-	readout.modulate=Color("d2f3ff")
-	readout.outline_size=0
-	add_child(readout)
-	cube(self,Vector3(.032,.38,-.413),Vector3(.328,.153,.022),rubber)
-	for j in 6:
-		cube(self,Vector3(.032,.332+.018*j,-.397),Vector3(.276,.007,.012),metal)
-	cube(self,Vector3(.015,.754,-.415),Vector3(.244,.069,.032),black)
-	cube(self,Vector3(.015,.754,-.396),Vector3(.226,.055,.009),Color("5b7885"))
-	cube(self,Vector3(.01,.227,-.128),Vector3(.217,.147,.513),black)
-	cube(self,Vector3(.01,.326,-.17),Vector3(.035,.136,.036),metal)
-	cube(self,Vector3(.01,.392,-.17),Vector3(.063,.058,.067),rubber)
-
+	var c=get_parent()
+	if c.variant:
+		var model=c.profile[4]
+		var builder=preload("res://src/models.gd").new()
+		var spec=builder.SPECS[model]
+		for child in get_children():
+			if child not in rims+inside_parts+lamps and child not in bumpers.values():child.hide()
+		var arrays=builder.build(model).surface_get_arrays(0)
+		var vertices=arrays[Mesh.ARRAY_VERTEX]
+		var scale_body=Vector3(1.91/spec[2],1.,4.46/spec[3])
+		for i in vertices.size():vertices[i]=vertices[i]*scale_body-Vector3.UP*.51
+		arrays[Mesh.ARRAY_VERTEX]=vertices
+		# Glass triangles have a dedicated vertex colour in the fleet catalogue.
+		var opaque=PackedInt32Array()
+		var transparent=PackedInt32Array()
+		for i in vertices.size():
+			if arrays[Mesh.ARRAY_COLOR][i].to_html(false)==builder.GLASS.to_html(false):transparent.append(i)
+			else:opaque.append(i)
+		arrays[Mesh.ARRAY_INDEX]=transparent
+		var panes=ArrayMesh.new()
+		panes.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+		glass=shape(self,panes,Vector3.ZERO,builder.GLASS)
+		roof[1]=glass
+		arrays[Mesh.ARRAY_INDEX]=opaque
+		var mesh=ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+		var skin=shape(self,mesh,Vector3.ZERO,paint)
+		skin.material_override=material(paint).duplicate()
+		skin.material_override.albedo_color=Color.WHITE
+		skin.material_override.vertex_color_use_as_albedo=true
+		roof[0]=skin
+		panels[0]=skin
+		original[0]=mesh
+	cabin=preload("res://src/cabin.gd").new()
+	add_child(cabin)
+	cabin.build(c,self)
 	interior=true
 	cockpit(false)
 
+var cabin
+var door
+func open_door(side):
+	if not door:
+		door=Node3D.new()
+		add_child(door)
+		cube(door,Vector3(0,0,.574),Vector3(.088,.59,1.14),paint)
+		cube(door,Vector3(0,.19,.56),Vector3(.097,.082,1.1),black)
+		cube(door,Vector3(0,.11,.953),Vector3(.12,.032,.17),metal)
+	if door.has_meta("motion"):door.get_meta("motion").kill()
+	door.position=Vector3(side*.936,.077,-.69)
+	door.show()
+	var motion=create_tween()
+	door.set_meta("motion",motion)
+	motion.set_trans(Tween.TRANS_SINE)
+	motion.tween_property(door,"rotation:y",side*.94,.22)
+	motion.tween_interval(.19)
+	motion.tween_property(door,"rotation:y",0.,.26)
+	motion.tween_callback(door.hide)
 func sync(c):
 	for i in 4:
 		rims[i].position=c.HUBS[i]-Vector3.UP*(c.REST-c.travel[i])
 		rims[i].basis=Basis(Vector3.UP,-c.rack if i<2 else 0)*Basis(Vector3.RIGHT,-c.spin[i])
-	steer.rotation.z=-c.rack*8
 	hit_delay=maxf(0,hit_delay-get_physics_process_delta_time())
-	lever.rotation.x=lerpf(lever.rotation.x,0. if c.box.gear==0 else (.32 if c.box.gear%2==0 else -.32),.15)
-	lever.rotation.z=lerpf(lever.rotation.z,clampf((c.box.gear-3)*-.08,-.24,.24),.15)
-	if interior:
-		var gear="R" if c.box.gear<0 else ("N" if c.box.gear==0 else str(c.box.gear))
-		var reading="%03d   %s   %04d"%[c.kmh,gear,c.box.rpm] if c.box.running else "OFF"
-		if readout.text!=reading:readout.text=reading
-		for i in gauges.size():gauges[i].visible=i*410<c.box.rpm
-		for j in 2:
-			var side=2*j-1
-			var palm=steer.position+Vector3(side*.161,.036,.021).rotated(Vector3.BACK,clampf(steer.rotation.z,-.92,.92))
-			var elbow=Vector3(-.386+side*.227,.16,-.052)
-			gloves[2*j].position=palm
-			var sleeve=gloves[2*j+1]
-			sleeve.position=(palm+elbow)*.5
-			sleeve.basis=Basis.looking_at((palm-elbow).normalized()).scaled_local(Vector3(1,1,palm.distance_to(elbow)/.28))
+	if interior:cabin.update(c,get_physics_process_delta_time())
 	lamp_mat.emission_energy_multiplier=3. if c.box.brake>.1 or c.hand else (.95 if lit else .32)
 
 func cockpit(active):
 	if active==interior:return
 	interior=active
-	readout.visible=active
-	for piece in gloves+gauges:
-		piece.visible=active
-		piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cabin.visible=active
 	for part in roof:
 		part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if active else GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	for part in inside_parts:part.visible=active
+	for part in outside_parts:part.visible=not active and get_parent().variant==0
 
 const Debris=preload("res://src/debris.gd")
 var panels=[]
 var original=[]
 var bumpers={}
 var glass
-var lever
 var hit_delay=0.
 
 func repair():
 	for i in panels.size():
 		panels[i].mesh=original[i]
 		panels[i].show()
+		panels[i].transform=Transform3D.IDENTITY
 	if glass:glass.show()
 	hit_delay=0.
 
@@ -365,13 +355,20 @@ func dent(point,severity):
 			var pose=Transform3D(global_basis,to_global(Vector3(randf_range(-.74,.74),.63,randf_range(-.84,1.1))))
 			var shard=Debris.body(world,pose,size,.05,vel+Vector3(randf_range(-4,4),3,randf_range(-5,5)),4.)
 			Debris.block(shard,pose.scaled_local(size),Color("8abdcf"))
+			shard.get_child(1).layers=4
+	if severity>7 and severity<=15 and absf(point.z)>1.35:
+		var hanging=bumpers[signi(roundi(point.z))]
+		hanging.rotation.z=-signf(point.x)*.136
+		hanging.position.y=-.119
 	if severity>15 and absf(point.z)>1.35:
 		var side=signi(roundi(point.z))
 		var panel=bumpers[side]
 		if panel.visible:
-			var pose=Transform3D(global_basis,to_global(Vector3(0,0,side*2.15)))
-			var bumper=Debris.body(world,pose,Vector3(1.65,.32,.32),12.,vel+global_basis*Vector3(1,2,side*3))
+			var pose=Transform3D(global_basis,to_global(Vector3(0,0,side*2.56)))
+			var bumper=Debris.body(world,pose,Vector3(1.65,.32,.32),12.,vel+global_basis*Vector3(1,2,side*3),0)
+			bumper.collision_mask=23
+			world.city.loose.append(bumper)
 			var copy=panel.duplicate()
 			bumper.add_child(copy)
-			copy.global_transform=global_transform
+			copy.global_transform=global_transform.translated_local(Vector3(0,0,side*.4))
 			panel.hide()

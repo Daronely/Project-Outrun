@@ -43,6 +43,8 @@ func _draw():
 	if game.page:
 		pause_screen()
 		return
+	panel(size.x-99,18,80,29,INK)
+	txt(Vector2(size.x-59,39),"%d FPS"%Engine.get_frames_per_second(),17,AQUA,B,.5)
 	if game.walker.visible:
 		map()
 		panel(center.x-230,size.y-72,460,48)
@@ -52,30 +54,34 @@ func _draw():
 	var x=size.x-288
 	var y=size.y-149
 	var gear="R" if car.box.gear==-1 else ("N" if car.box.gear==0 else str(car.box.gear))
-	panel(x,y,254,116)
-	pursuit_overlay()
-	if not car.box.running:
-		panel(center.x-154,101,308,46,INK)
-		txt(Vector2(center.x,132),"ENGINE OFF   /   "+OS.get_keycode_string(game.keys.Ignition) if car.gas>.1 else OS.get_keycode_string(game.keys.Ignition)+"    /    START ENGINE",25,ORANGE,B,.5)
-	elif car.box.rpm>=6750:
-		txt(Vector2(center.x,130),"REV LIMIT",24,ORANGE,B,.5)
-	if car.box.manual:txt(Vector2(x+94,y-10),"CLUTCH" if car.pedal else "MT",15,AQUA)
-	if car.shell.lit:txt(Vector2(x+10,y-10),"LIGHTS",17,AQUA)
-	if car.box.manual and car.box.rpm>6350 and car.box.gear in [1,2,3,4,5]:
-		txt(Vector2(x+154,y-10),"SHIFT UP",18,ORANGE,B)
-	for i in 32:
-		var col=Color("3b4650")
-		if car.box.rpm>=i*219:col=ORANGE if i>=27 else WHITE
-		panel(x+16+7*i,y+14,5,10,col)
-	txt(Vector2(x+16,y+83),"%03d"%roundi(car.kmh),76,WHITE,B)
-	txt(Vector2(x+129,y+79),"KM/H",17,DIM)
-	txt(Vector2(x+129,y+54),"MT" if car.box.manual else "AT",20,WHITE,B)
-	panel(x+185,y+33,51,53,ORANGE)
-	txt(Vector2(x+210,y+77),gear,49,INK,B,.5)
-	txt(Vector2(x+16,y+105),"%04d RPM"%int(car.box.rpm),16,DIM)
-	txt(Vector2(x+121,y+105),"ABS" if car.abs_on else "•",15,AQUA)
-	txt(Vector2(x+153,y+105),"TCS" if car.tcs else "•",15,AQUA)
-	txt(Vector2(x+188,y+105),"LOCK" if car.hand else ("CS" if car.counter else "RWD"),15,ORANGE if car.hand else DIM)
+	if not car.shell.interior:
+		panel(x,y,254,116)
+		pursuit_overlay()
+		if not car.box.running:
+			panel(center.x-154,101,308,46,INK)
+			txt(Vector2(center.x,132),"ENGINE OFF   /   "+OS.get_keycode_string(game.keys.Ignition) if car.gas>.1 else OS.get_keycode_string(game.keys.Ignition)+"    /    START ENGINE",25,ORANGE,B,.5)
+		elif car.box.rpm>=6750:
+			txt(Vector2(center.x,130),"REV LIMIT",24,ORANGE,B,.5)
+		if car.box.manual:txt(Vector2(x+94,y-10),"CLUTCH" if car.pedal else "MT",15,AQUA)
+		if car.shell.lit:txt(Vector2(x+10,y-10),"LIGHTS",17,AQUA)
+		if car.box.manual and car.box.rpm>6350 and car.box.gear in [1,2,3,4,5]:
+			txt(Vector2(x+154,y-10),"SHIFT UP",18,ORANGE,B)
+		for i in 32:
+			var col=Color("3b4650")
+			if car.box.rpm>=i*219:col=ORANGE if i>=27 else WHITE
+			panel(x+16+7*i,y+14,5,10,col)
+		txt(Vector2(x+16,y+83),"%03d"%roundi(car.kmh),76,WHITE,B)
+		txt(Vector2(x+129,y+79),"KM/H",17,DIM)
+		txt(Vector2(x+129,y+54),"MT" if car.box.manual else "AT",20,WHITE,B)
+		panel(x+185,y+33,51,53,ORANGE)
+		txt(Vector2(x+210,y+77),gear,49,INK,B,.5)
+		txt(Vector2(x+16,y+105),"%04d RPM"%int(car.box.rpm),16,DIM)
+		txt(Vector2(x+121,y+105),"ABS" if car.abs_on else "•",15,AQUA)
+		txt(Vector2(x+153,y+105),"TCS" if car.tcs else "•",15,AQUA)
+		txt(Vector2(x+188,y+105),"LOCK" if car.hand else ("CS" if car.counter else car.drive_name()),15,ORANGE if car.hand else DIM)
+	else:
+		pursuit_overlay()
+		if not car.box.running:txt(Vector2(center.x,53),"I    /    START ENGINE",19,ORANGE,B,.5)
 	map()
 	panel(32,29,235,55)
 	panel(32,29,5,55,ORANGE)
@@ -102,7 +108,7 @@ func _draw():
 		panel(center.x-172,30,344,83)
 		txt(Vector2(center.x,65),"FINISH    "+clock(game.timer),32,AQUA,B,.5)
 		txt(Vector2(center.x,94),"BEST   "+clock(game.record)+"     /     ENTER   RESTART",18,WHITE,M,.5)
-	if game.fade>0:
+	if game.fade>0 and (not car.shell.interior or not game.tip.begins_with("I   Ignition")):
 		var w=M.get_string_size(game.tip,HORIZONTAL_ALIGNMENT_LEFT,-1,20).x+42
 		panel(center.x-w*.5,size.y-69,w,38)
 		txt(Vector2(center.x,size.y-43),game.tip,20,WHITE,M,.5)
@@ -284,6 +290,9 @@ func atlas():
 	for c in game.traffic.police.units:
 		draw_circle(atlas_pos(c.node.position),game.traffic.police.radius*atlas_scale(),Color("408eff"),false,2,true)
 	if game.walker.visible:draw_circle(atlas_pos(car.position),6,AQUA)
+	var parking=atlas_pos(Vector3(-1570,0,234))
+	draw_circle(parking,13,Color("2071c0"))
+	txt(parking+Vector2(0,7),"P",21,WHITE,B,.5)
 	var here=atlas_pos(game.focus())
 	draw_circle(here,8,ORANGE)
 	draw_circle(here,11,WHITE,false,1.5,true)

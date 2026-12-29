@@ -2,6 +2,8 @@ extends Node
 var police
 var warning
 var siren
+var starter
+var was_running=false
 var beep_clock=0.
 var motor
 var tyres
@@ -28,6 +30,12 @@ func voice(kind):
 		if kind==1:v=low*.76+(.047*sin(t*753+9*sin(t*13))+.025*sin(t*946+6*sin(t*9)))*(.71+.23*sin(t*7)+.06*sin(t*21))
 		if kind==2:v=low
 		if kind==3:v=.44*sin(t*1060)*minf(1.,i/120.)*clampf((2210-i)/600.,0,1) if i<2210 else 0.
+		if kind==5:
+			var sec=i/22050.
+			var churn=sin(t*8.+t*t*.35)
+			var spin=sin(t*227.+t*t*10.+2.*churn)
+			var catch=smoothstep(.42,.55,sec)
+			v=((.32*spin+.23*low)*(.74+.26*churn)*(1.-catch)+catch*(.43*sin(t*53.+t*t*2)+.18*sin(t*106.)+.22*low)+low*maxf(0,1-sec*34))*(1.-smoothstep(.72,1.,sec))
 		if kind==4:v=.36*sin(785*t-194*cos(t))+.094*sin(1570*t-388*cos(t))
 		data.encode_s16(i*2,clampi(int(v*31000),-32767,32767))
 	wav.mix_rate=22050
@@ -50,6 +58,9 @@ func _ready():
 	warning=voice(3)
 	warning.stream.loop_mode=AudioStreamWAV.LOOP_DISABLED
 	warning.stop()
+	starter=voice(5)
+	starter.stop()
+	starter.stream.loop_mode=AudioStreamWAV.LOOP_DISABLED
 	var source=voice(4)
 	siren=source.stream
 	source.stop()
@@ -63,6 +74,10 @@ func mix(car,menu,dt):
 		if music.playing:music.stream_paused=true
 	elif music.stream_paused:music.stream_paused=false
 	var v=volume*(1.-blend)
+	if car.box.running and not was_running:starter.play()
+	if not car.box.running:starter.stop()
+	was_running=car.box.running
+	starter.volume_db=linear_to_db(maxf(.0001,v*.87))
 	beep_clock=maxf(0.,beep_clock-dt)
 	var high=car.box.running and car.box.rpm>=6750
 	var off=not car.box.running and car.gas>.1

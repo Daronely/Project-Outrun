@@ -7,15 +7,30 @@ var last=Vector3.INF
 var random=RandomNumberGenerator.new()
 var count=0
 var city
-const PARTS=24
+const PARTS=28
 
 func _ready():
 	add_child(batch)
 	random.seed=277
 	for i in 30:catalog.append(outfit(i))
-	var mesh=BoxMesh.new()
-	mesh.material=StandardMaterial3D.new()
-	mesh.material.vertex_color_use_as_albedo=true
+	var cube=BoxMesh.new()
+	cube.subdivide_width=2
+	cube.subdivide_height=2
+	cube.subdivide_depth=2
+	var arrays=cube.surface_get_arrays(0)
+	var points=arrays[Mesh.ARRAY_VERTEX]
+	var normals=arrays[Mesh.ARRAY_NORMAL]
+	for i in points.size():
+		var inner=points[i].clamp(Vector3.ONE*-.29,Vector3.ONE*.29)
+		normals[i]=(points[i]-inner).normalized()
+		points[i]=inner+normals[i]*.21
+	arrays[Mesh.ARRAY_VERTEX]=points
+	arrays[Mesh.ARRAY_NORMAL]=normals
+	var mesh=ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	var skin=StandardMaterial3D.new()
+	skin.vertex_color_use_as_albedo=true
+	mesh.surface_set_material(0,skin)
 	batch.multimesh=MultiMesh.new()
 	batch.multimesh.transform_format=MultiMesh.TRANSFORM_3D
 	batch.multimesh.use_colors=true
@@ -67,14 +82,14 @@ func outfit(i):
 	var pants=Color(["272838","41566d","726252","393e33"][i%4])
 	var shoe=Color("f3eddc") if i%3 else Color("231e28")
 	var ink=Color("271e24")
-	return [top,skin,hair,top,top,pants,pants,shoe,shoe,hair,ink,ink,ink,ink,shoe,top,skin,skin,ink,shoe,pants,shoe,hair,ink]
+	return [top,skin,hair,top,top,pants,pants,shoe,shoe,hair,ink,ink,ink,ink,shoe,top,skin,skin,ink,shoe,pants,shoe,hair,ink,pants,pants,top,top]
 
 func part(id,pose,pos,size,angle=0.):
 	var result=pose*Transform3D(Basis(Vector3.RIGHT,angle).scaled_local(size),pos)
 	if target==batch.multimesh:poses[id]=result
 	target.set_instance_transform(id,result)
 
-func pose_person(k,pose,id,state,stride,phase,output=null):
+func pose_person(k,pose,id,state,stride,phase,output=null,air=false):
 	target=output if output else batch.multimesh
 	pose=pose.scaled_local(Vector3(1.,.945+.022*(id%6),1.))
 	var running=state==19
@@ -91,9 +106,13 @@ func pose_person(k,pose,id,state,stride,phase,output=null):
 		var s=j*2-1
 		var swing=s*stride*(.87 if running else .39)
 		var leg=pose.translated_local(Vector3(s*.105,.84,0)).rotated_local(Vector3.RIGHT,swing)
-		part(k+5+j,leg,Vector3(0,-.38,0),Vector3(.163,.76,.19))
-		part(k+7+j,leg,Vector3(0,-.758,-.049),Vector3(.175,.14,.29))
-		var angle=-swing
+		part(k+5+j,leg,Vector3(0,-.19,0),Vector3(.17,.398,.19))
+		var knee=(.8 if running else .38)*maxf(0,-s*cos(phase))*absf(stride)
+		if air:knee=.91
+		leg=leg.translated_local(Vector3(0,-.38,0)).rotated_local(Vector3.RIGHT,-knee)
+		part(k+24+j,leg,Vector3(0,-.185,0),Vector3(.145,.39,.163))
+		part(k+7+j,leg,Vector3(0,-.378,-.049),Vector3(.175,.14,.29))
+		var angle=-.96 if air else -swing
 		if j or state in [9,10,13,15]:
 			match state:
 				4,5,10,13,15:angle=1.03
@@ -103,8 +122,10 @@ func pose_person(k,pose,id,state,stride,phase,output=null):
 				16:angle=2.05
 				6:angle=.02
 		var arm=torso.translated_local(Vector3(s*(width*.5+.055),.55,0)).rotated_local(Vector3.RIGHT,angle)
-		part(k+3+j,arm,Vector3(0,-.254,0),Vector3(.119,.51,.144))
-		var hand=arm.translated_local(Vector3(0,-.554,0))
+		part(k+3+j,arm,Vector3(0,-.132,0),Vector3(.132,.285,.148))
+		arm=arm.translated_local(Vector3(0,-.261,0)).rotated_local(Vector3.RIGHT,.87 if running else (.21 if angle<.9 else .08))
+		part(k+26+j,arm,Vector3(0,-.124,0),Vector3(.112,.269,.119))
+		var hand=arm.translated_local(Vector3(0,-.287,0))
 		part(k+16+j,hand,Vector3.ZERO,Vector3(.1,.12,.12))
 		if j:
 			var prop=Transform3D(pose.basis,hand.origin)
@@ -137,7 +158,7 @@ func animate():
 		pose.origin.y+=.034*absf(sin(phase))
 		pose_person(i*PARTS,pose,p[6],p[5],sin(phase),phase)
 
-func fall(i,velocity):
+func fall(i,velocity,offset=Vector3.ZERO):
 	var person=people[i]
 	if person[7]>clock:return
 	person[7]=clock+10
@@ -145,27 +166,40 @@ func fall(i,velocity):
 	var group=Node3D.new()
 	add_child(group)
 	get_tree().create_timer(9,false).timeout.connect(group.queue_free)
-	var bones=[]
-	for j in PARTS:
+	var bones={}
+	for j in [0,1,3,4,5,6,24,25,26,27,2,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23]:
 		var idx=i*PARTS+j
-		var pose=poses[idx]
+		var pose=poses[idx].translated(offset)
 		batch.multimesh.set_instance_transform(idx,Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO),Vector3.ZERO))
 		if pose.basis.determinant()==0:continue
 		var r
-		if j==2:
-			r=bones[1]
-			bones.append(r)
-		elif j<7:
+		if (j<7 and j!=2) or j>=24:
 			r=Debris.body(group,pose.orthonormalized(),pose.basis.get_scale(),30 if j==0 else 6,velocity.limit_length(15)*.64+Vector3.UP*2.7,0)
-			bones.append(r)
+			r.collision_mask=7
+			r.angular_damp=3.5
+			r.linear_damp=.48
+			bones[j]=r
 			if j:
 				var joint=PinJoint3D.new()
 				group.add_child(joint)
 				joint.global_position=pose.origin+pose.basis.y*(.46 if j>=3 else -.44)
-				joint.node_a=joint.get_path_to(bones[0])
+				joint.set_param(PinJoint3D.PARAM_BIAS,.19)
+				var parent=[5,6,3,4][j-24] if j>=24 else 0
+				joint.node_a=joint.get_path_to(bones[parent])
 				joint.node_b=joint.get_path_to(r)
-		else:r=bones[[5,6,1,1,1,1,1,1,0,3,4,4,4,0,0,1,1][j-7]]
-		Debris.block(r,pose,catalog[person[6]][j])
+		else:r=bones[1 if j==2 else [24,25,1,1,1,1,1,1,0,26,27,27,27,0,0,1,1][j-7]]
+		Debris.block(r,pose,Color("792733") if j==0 and velocity.length()>13 else catalog[person[6]][j])
+	if velocity.length()>13:
+		var stain=MeshInstance3D.new()
+		stain.mesh=CylinderMesh.new()
+		stain.mesh.height=.008
+		stain.mesh.top_radius=.204
+		stain.mesh.bottom_radius=.211
+		stain.material_override=StandardMaterial3D.new()
+		stain.material_override.albedo_color=Color("6d202c")
+		add_child(stain)
+		stain.position=person[8]+Vector3.UP*.011
+		get_tree().create_timer(36,false).timeout.connect(stain.queue_free)
 
 func collide(n,v,dt):
 	if v.length_squared()<3:return
@@ -173,7 +207,12 @@ func collide(n,v,dt):
 		var p=people[i]
 		if p[7]>clock or n.position.distance_squared_to(p[8])>64:continue
 		var local=n.to_local(p[8])
-		if absf(local.x)<1.17 and absf(local.y)<1.45 and absf(local.z)<2.39+v.length()*dt*.5:fall(i,v)
+		if absf(local.x)<1.17 and absf(local.y)<1.45 and absf(local.z)<2.39+v.length()*dt*.5:
+			var side=1 if local.x>=0 else -1
+			var outward=n.basis.x*side
+			var push=outward*maxf(0,1.48-absf(local.x))
+			if absf(local.z)>1.65:push=n.basis.z*signf(local.z)*maxf(0,2.77-absf(local.z))
+			fall(i,v.limit_length(22)+outward*10,push)
 
 func step(dt,pos):
 	clock+=dt

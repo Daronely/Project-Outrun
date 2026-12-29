@@ -174,7 +174,7 @@ func block(i,j,rng):
 			tower(Vector3(x,h*.5,z),size,col,2 if industrial else (1 if homes else 0))
 		for k in range(0,int(south-north)-8,41):
 			var q=Vector3(edge,0,north+6+k)
-			if not industrial:
+			if not industrial and (i*3+j*7+s+k)%5==0:
 				var seat=q+Vector3(-side*.28,.52,8)
 				prop(seat-Vector3.UP*.15,Vector3(.58,.55,1.82),42)
 				cuboid(seat,Vector3(.58,.14,1.82),Color("986747"))
@@ -182,7 +182,7 @@ func block(i,j,rng):
 
 			if not industrial and q.z+19<south:
 				var tree=q+Vector3(-side*.65,0,17)
-				prop(tree+Vector3.UP*2.35,Vector3(.52,4.5,.52),950)
+				prop(tree+Vector3.UP*2.35,Vector3(.68,4.5,.68),950)
 				cuboid(tree+Vector3.UP*.29,Vector3(1.7,.34,2.4),Color("798890"))
 				cuboid(tree+Vector3.UP*1.95,Vector3(.25,3.35,.25),Color("63493b"))
 				cuboid(tree+Vector3.UP*3.58,Vector3(2.84,2.46,3.3),Color("44765a"),false,Basis(Vector3.UP,.27))
@@ -319,7 +319,8 @@ func tracks():
 func _ready():
 	add_child(floor_body)
 	paint.vertex_color_use_as_albedo=true
-	paint.roughness=.91
+	paint.roughness=.83
+	preload("res://src/finish.gd").grain(paint,1.,.125)
 	boxmesh.material=paint
 	var base=MeshInstance3D.new()
 	base.mesh=BoxMesh.new()
@@ -413,6 +414,7 @@ func rotary():
 # Keep distant props instanced. Only the active neighbourhood needs bodies.
 var props={}
 var active_props={}
+var loose=[]
 var recording=null
 const Debris=preload("res://src/debris.gd")
 
@@ -423,6 +425,11 @@ func prop(center,size,weight):
 	props[key].append(recording)
 
 func stream_props(p):
+	for n in loose.duplicate():
+		if not is_instance_valid(n):loose.erase(n)
+		elif p.distance_squared_to(n.position)>250000:
+			loose.erase(n)
+			n.queue_free()
 	var cell=Vector2i(floori(p.x/100),floori(p.z/100))
 	for key in active_props.keys():
 		if (key-cell).length_squared()>5:
@@ -438,6 +445,7 @@ func stream_props(p):
 				if a.gone:continue
 				var n=Debris.body(self,Transform3D(Basis.IDENTITY,a.center),a.size,a.weight,Vector3.ZERO,0)
 				n.freeze=true
+				if a.has("tilt"):n.transform=a.tilt
 				n.collision_layer=1
 				n.set_meta("breakable",break_prop.bind(n,a))
 				active_props[key].append(n)
@@ -445,6 +453,18 @@ func stream_props(p):
 func break_prop(velocity,n,a):
 	if a.gone or not is_instance_valid(n):return
 	if velocity.length()<(12 if a.weight>500 else 4):return
+	if a.weight==950:
+		var axis=Vector3.UP.cross(velocity).normalized()
+		if axis.length_squared()<.9:return
+		var bend=Basis(axis,minf(.18,velocity.length()*.005))
+		var pivot=a.center-Vector3.UP*2.35
+		for part in a.parts:
+			if not cells.has(part[0]):continue
+			var leaned=Transform3D(bend*part[2].basis,pivot+bend*(part[2].origin-pivot))
+			cells[part[0]].multimesh.set_instance_transform(part[1],leaned)
+		n.transform=Transform3D(bend,pivot+bend*Vector3.UP*2.35)
+		a.tilt=n.transform
+		return
 	a.gone=true
 	n.remove_meta("breakable")
 	for part in a.parts:
@@ -456,7 +476,8 @@ func break_prop(velocity,n,a):
 	n.collision_layer=16
 	n.linear_velocity=velocity.limit_length(22)*(.22 if a.weight>500 else .68)+Vector3.UP*2
 	n.angular_velocity=Vector3.UP.cross(velocity).limit_length(3)
-	get_tree().create_timer(12,false).timeout.connect(n.queue_free)
+	n.collision_mask=23
+	loose.append(n)
 
 func docks():
 	# One-way ramps alternate sides. Open ends provide space to turn around.
@@ -508,3 +529,24 @@ func docks():
 			var h=15+33*pow(sin(j*.127),2)
 			cuboid(Vector3(x,h*.5,z),Vector3(53,h,26),Color("797774").lightened(.16*sin(j)),true,Basis(Vector3.UP,j*.13))
 			cuboid(Vector3(x,h,z),Vector3(45,1.3,25),Color("596e51"),false,Basis(Vector3.UP,j*.13))
+
+var lamp_pool=[]
+func street_lights(p,night):
+	for lamp in lamp_pool:lamp.hide()
+	if not night:return
+	var nearest=[]
+	for key in active_props:
+		for pole in active_props[key]:
+			if not is_instance_valid(pole) or not pole.freeze or pole.mass not in [90.,780.]:continue
+			if pole.position.distance_squared_to(p)<6400:nearest.append(pole)
+	nearest.sort_custom(func(a,b):return a.position.distance_squared_to(p)<b.position.distance_squared_to(p))
+	for i in mini(6 if quality else 3,nearest.size()):
+		if i>=lamp_pool.size():
+			var lamp=OmniLight3D.new()
+			lamp.light_color=Color("ffcc92")
+			lamp.omni_range=19.
+			lamp.light_energy=3.7
+			add_child(lamp)
+			lamp_pool.append(lamp)
+		lamp_pool[i].position=nearest[i].position+Vector3.UP*3.23
+		lamp_pool[i].show()

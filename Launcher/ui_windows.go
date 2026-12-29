@@ -129,13 +129,41 @@ func windowProc(hwnd, msg, w, l uintptr) uintptr {
 		invalidate.Call(hwnd, 0, 0)
 		return 0
 	}
+	if msg == 20 {
+		return 1
+	} // WM_ERASEBKGND: WM_PAINT supplies a complete frame.
 	if msg != 15 {
 		ret, _, _ := defWindow.Call(hwnd, msg, w, l)
 		return ret
 	}
 	var paint [12]uintptr
-	dc, _, _ := begin.Call(hwnd, uintptr(unsafe.Pointer(&paint[0])))
+	screen, _, _ := begin.Call(hwnd, uintptr(unsafe.Pointer(&paint[0])))
 	defer finish.Call(hwnd, uintptr(unsafe.Pointer(&paint[0])))
+	var bounds rect
+	user.NewProc("GetClientRect").Call(hwnd, uintptr(unsafe.Pointer(&bounds)))
+	if bounds.right <= 0 || bounds.bottom <= 0 {
+		return 0
+	}
+	dc, _, _ := gdi.NewProc("CreateCompatibleDC").Call(screen)
+	bmp, _, _ := gdi.NewProc("CreateCompatibleBitmap").Call(screen, uintptr(bounds.right), uintptr(bounds.bottom))
+	if dc != 0 && bmp != 0 {
+		prev, _, _ := selectObject.Call(dc, bmp)
+		defer func() {
+			gdi.NewProc("SetMapMode").Call(dc, 1)
+			gdi.NewProc("BitBlt").Call(screen, 0, 0, uintptr(bounds.right), uintptr(bounds.bottom), dc, 0, 0, 0xCC0020)
+			selectObject.Call(dc, prev)
+			removeObject.Call(bmp)
+			gdi.NewProc("DeleteDC").Call(dc)
+		}()
+	} else {
+		if dc != 0 {
+			gdi.NewProc("DeleteDC").Call(dc)
+		}
+		if bmp != 0 {
+			removeObject.Call(bmp)
+		}
+		dc = screen
+	}
 	gdi.NewProc("SetMapMode").Call(dc, 8)
 	gdi.NewProc("SetWindowExtEx").Call(dc, 100, 100, 0)
 	gdi.NewProc("SetViewportExtEx").Call(dc, uintptr(scale), uintptr(scale), 0)

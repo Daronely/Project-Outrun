@@ -64,6 +64,37 @@ var ray=PhysicsRayQueryParameters3D.new()
 var physics_us:=0
 var shell
 
+# Label, mass, torque multiplier, front differential share, shell, cabin accent, trim
+const FLEET=[
+	["Meridian GT",1450,1.,0.,0,"ff652b","313d50"],
+	["Kite",1060,.63,1.,1,"ffcc42","654632"],
+	["Vela",1390,1.08,0.,2,"fa354c","412433"],
+	["Range 4",1830,1.04,.5,3,"8bc875","363d31"],
+	["Lumen",1130,.89,0.,5,"42ecc4","23514d"],
+	["Harbor",1590,.92,.6,6,"68aeff","384664"],
+	["Regent",1790,1.19,0.,9,"ecbe73","613b26"],
+	["Arrow",1340,1.26,.36,10,"ff9042","262329"],
+	["Summit",1280,1.03,.54,13,"51c9fb","223450"],
+	["Classic",1520,.77,0.,15,"e6bb82","702f31"]]
+var variant=0
+var profile=FLEET[0]
+func drive_name():
+	return "RWD" if profile[3]==0 else ("FWD" if profile[3]==1 else "AWD")
+
+func choose_vehicle(index):
+	var keep_lights=shell.lit if shell else false
+	variant=index
+	profile=FLEET[index]
+	mass=profile[1]
+	inertia=Vector3(2210,2550,625)*mass/1450.
+	if shell:
+		remove_child(shell)
+		shell.queue_free()
+	shell=preload("res://src/coupe.gd").new()
+	if index:shell.paint=Color(preload("res://src/models.gd").SPECS[profile[4]][1])
+	add_child(shell)
+	shell.set_lights(keep_lights)
+
 func _ready():
 	mass=1450
 	inertia=Vector3(2210,2550,625)
@@ -77,14 +108,13 @@ func _ready():
 	angular_damp=.18
 	max_contacts_reported=8
 	collision_layer=2
-	collision_mask=5
+	collision_mask=21
 	ray.collision_mask=1
 	physics_material_override=PhysicsMaterial.new()
 	physics_material_override.friction=.32
 	collider(Vector3(1.92,.49,4.56),Vector3(0,.01,0))
 	collider(Vector3(1.45,.56,1.91),Vector3(0,.53,.18))
-	shell=preload("res://src/coupe.gd").new()
-	add_child(shell)
+	choose_vehicle(0)
 
 func collider(size:Vector3,pos:Vector3):
 	var c=CollisionShape3D.new()
@@ -183,12 +213,15 @@ func _physics_process(dt):
 		loads[i]=clampf(SPRING*compression+(4350 if compression_rate<0 else 3450)*compression_rate+maxf(0,compression-.225)*125000,0,31000)
 	# Retain a positive rear lock and restore lateral grip progressively.
 	rear_lock=move_toward(rear_lock,1. if hand else 0.,dt*(14. if hand else 5.))
-	var drive=box.step(dt,speed,(wheel_speed[2]+wheel_speed[3])*.5,gas,brake,pedal)
+	var front=profile[3]
+	var driven=lerpf(wheel_speed[2]+wheel_speed[3],wheel_speed[0]+wheel_speed[1],front)*.5
+	var drive=box.step(dt,speed,driven,gas,brake,pedal)*profile[2]
 	var diff=clampf((wheel_speed[2]-wheel_speed[3])*25.,-absf(drive)*.32,absf(drive)*.32)
 	squeal=0
 	for i in 4:
 		var rear=i>=2
-		var motor=drive*.5+(diff if i==3 else -diff) if rear else 0.
+		var bias=diff if rear else clampf((wheel_speed[0]-wheel_speed[1])*25.,-absf(drive)*.32,absf(drive)*.32)
+		var motor=(drive*.5+(bias if i%2 else -bias))*(1.-front if rear else front)
 		var stopping=box.brake*(1040 if rear else 1700)
 		if hand and rear: stopping=4000
 		if loads[i]<=0:
