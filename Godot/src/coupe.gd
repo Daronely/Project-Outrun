@@ -9,10 +9,11 @@ var lit=false
 var lens=StandardMaterial3D.new()
 
 func set_lights(enabled):
+	if lit==enabled and lens.emission_enabled:return
 	lit=enabled
-	lens.emission_enabled=lit
+	lens.emission_enabled=true
 	lens.emission=Color("dfedff")
-	lens.emission_energy_multiplier=3.
+	lens.emission_energy_multiplier=3. if lit else 0.
 	for lamp in lamps:lamp.visible=lit
 
 var roof=[]
@@ -305,6 +306,7 @@ func cockpit(active):
 	if active==interior:return
 	interior=active
 	cabin.visible=active
+	for rim in rims:rim.visible=not active
 	for part in roof:
 		part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if active else GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	for part in inside_parts:part.visible=active

@@ -36,6 +36,13 @@ func run():
 	press(KEY_F)
 	await ticks(3)
 	verify(root.walker.visible,"exit via F")
+	var body_angle=root.walker.rotation.y
+	root.walker.turn(Vector2(250,0))
+	await ticks(3)
+	verify(is_equal_approx(body_angle,root.walker.rotation.y),"free orbit leaves standing body still")
+	root.walker.turn(Vector2(-250,0))
+	var spot=root.traffic.crowd.ground_mark(root.walker.position+Vector3.UP*1.6,.1)
+	verify(spot!=null and absf(spot.position.y-root.walker.position.y)<.2,"airborne stain projects to road")
 	press(KEY_V)
 	verify(root.walker.first,"first person walk")
 	await ticks(72)

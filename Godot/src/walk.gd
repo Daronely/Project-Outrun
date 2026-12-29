@@ -101,26 +101,26 @@ func tumble(v):
 	if hurt:avatar.multimesh.set_instance_color(0,Color("713036"))
 
 func stain():
-	var world=get_parent()
-	var mark=MeshInstance3D.new()
-	mark.mesh=CylinderMesh.new()
-	mark.mesh.top_radius=.105
-	mark.mesh.bottom_radius=.11
-	mark.mesh.height=.006
-	mark.scale.z=1.63
-	mark.material_override=StandardMaterial3D.new()
-	mark.material_override.albedo_color=Color("731e26")
-	world.add_child(mark)
-	mark.position=position+Vector3.UP*.012
-	get_tree().create_timer(42,false).timeout.connect(mark.queue_free)
+	get_parent().traffic.crowd.ground_mark(position,.105)
+
+func step_curb(dt):
+	var motion_xz=Vector3(velocity.x,0,velocity.z)*dt
+	if motion_xz.length_squared()<.000001:return
+	var high=global_transform.translated(Vector3.UP*.21)
+	if test_move(global_transform,Vector3.UP*.21) or test_move(high,motion_xz):return
+	var foot=position+motion_xz.normalized()*.342
+	var hit=get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(foot+Vector3.UP*.205,foot-Vector3.UP*.04,1))
+	if hit and hit.normal.y>.94 and hit.position.y>position.y+.035:
+		position.y=hit.position.y+.003
 
 func walk(dt,axis):
-	rotation.y=yaw
 	entry=maxf(0,entry-dt)
 	if boarding and entry<=0:
 		park()
 		return
-	var dir=basis*Vector3(axis.x,0,axis.y).limit_length(1)
+	var dir=Basis(Vector3.UP,yaw)*Vector3(axis.x,0,axis.y).limit_length(1)
+	if roll<=0 and not boarding and (dir.length_squared()>.01 or first):
+		rotation.y=lerp_angle(rotation.y,yaw if first else atan2(-dir.x,-dir.z),1.-exp(-dt*14))
 	var sprint=Input.is_physical_key_pressed(KEY_SHIFT)
 	var low=crouch or Input.is_physical_key_pressed(KEY_CTRL)
 	var height=1.14 if low or roll>.32 else 1.8
@@ -153,17 +153,19 @@ func walk(dt,axis):
 			bounce=.055
 	jump=false
 	velocity.y-=dt*18.
+	if landed and roll<=0 and velocity.y<=0:step_curb(dt)
 	var prior=velocity
 	move_and_slide()
 	if not landed and is_on_floor():bounce=.078
-	if is_on_wall() and prior.length()>5.5 and roll<=0:
+	if is_on_wall() and -prior.dot(get_wall_normal())>8. and roll<=0:
 		tumble(get_wall_normal()*2.)
 		hurt=true
 		avatar.multimesh.set_instance_color(0,Color("713036"))
 		stain()
 	for i in get_slide_collision_count():
 		var hit=get_slide_collision(i)
-		if roll<=0 and hit.get_collider_velocity().length()>4:tumble(hit.get_collider_velocity())
+		if roll<=0 and hit.get_collider_velocity().dot(hit.get_normal())>4:
+			tumble(hit.get_collider_velocity()*.55+hit.get_normal()*2.)
 	var speed=Vector2(velocity.x,velocity.z).length()
 	speed_blend=lerpf(speed_blend,speed,1.-exp(-12*dt))
 	gait+=dt*minf(11.,speed_blend*3.86)
@@ -179,7 +181,7 @@ func walk(dt,axis):
 	var air=not is_on_floor() and roll==0
 	crowd.pose_person(0,pose,2,19 if speed_blend>3. else 1,stride,gait,avatar.multimesh,air)
 	if first and roll<=0:
-		for i in [1,2,9,10,11,12,13,14,22,23]:
+		for i in [0,1,2,9,10,11,12,13,14,21,22,23]:
 			avatar.multimesh.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO),Vector3.ZERO))
 
 func follow(cam):
@@ -189,7 +191,7 @@ func follow(cam):
 	var head=get_global_transform_interpolated().origin+Vector3.UP*(1.63-.59*blend+bob-bounce-.73*smoothstep(0,.5,roll))
 	var rot=Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,pitch)
 	cam.fov=lerpf(cam.fov,(74. if first else 66.)+minf(6,speed_blend),.16)
-	var pos=head-basis.z*.12
+	var pos=head-Basis(Vector3.UP,yaw).z*.21
 	if entry>0 and not first:
 		var factor=smoothstep(.04,.65,.66-entry if boarding else entry)
 		head.y-=.33*factor

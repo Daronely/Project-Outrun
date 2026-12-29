@@ -158,6 +158,25 @@ func animate():
 		pose.origin.y+=.034*absf(sin(phase))
 		pose_person(i*PARTS,pose,p[6],p[5],sin(phase),phase)
 
+func ground_mark(pos,radius):
+	var hit=get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(pos+Vector3.UP*.32,pos-Vector3.UP*5.,1))
+	if not hit or hit.normal.y<.75:return null
+	var mark=MeshInstance3D.new()
+	mark.mesh=CylinderMesh.new()
+	mark.mesh.height=.003
+	mark.mesh.top_radius=radius
+	mark.mesh.bottom_radius=radius
+	mark.material_override=StandardMaterial3D.new()
+	mark.material_override.albedo_color=Color("731e26")
+	add_child(mark)
+	mark.global_transform=Transform3D(Basis(Quaternion(Vector3.UP,hit.normal)),hit.position+hit.normal*.004)
+	mark.scale.z=1.28
+	var fade=create_tween()
+	fade.tween_interval(18)
+	fade.tween_property(mark,"scale",Vector3(.001,.001,.001),2)
+	fade.tween_callback(mark.queue_free)
+	return mark
+
 func fall(i,velocity,offset=Vector3.ZERO):
 	var person=people[i]
 	if person[7]>clock:return
@@ -190,16 +209,7 @@ func fall(i,velocity,offset=Vector3.ZERO):
 		else:r=bones[1 if j==2 else [24,25,1,1,1,1,1,1,0,26,27,27,27,0,0,1,1][j-7]]
 		Debris.block(r,pose,Color("792733") if j==0 and velocity.length()>13 else catalog[person[6]][j])
 	if velocity.length()>13:
-		var stain=MeshInstance3D.new()
-		stain.mesh=CylinderMesh.new()
-		stain.mesh.height=.008
-		stain.mesh.top_radius=.204
-		stain.mesh.bottom_radius=.211
-		stain.material_override=StandardMaterial3D.new()
-		stain.material_override.albedo_color=Color("6d202c")
-		add_child(stain)
-		stain.position=person[8]+Vector3.UP*.011
-		get_tree().create_timer(36,false).timeout.connect(stain.queue_free)
+		ground_mark(person[8],.204)
 
 func collide(n,v,dt):
 	if v.length_squared()<3:return

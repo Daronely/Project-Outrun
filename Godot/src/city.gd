@@ -330,7 +330,12 @@ func _ready():
 	base.material_override.albedo_color=ROAD
 	preload("res://src/finish.gd").grain(base.material_override,.24,.31)
 	add_child(base)
-	base.create_trimesh_collision()
+	# Solid foundation, including the underside of the raised sidewalks.
+	var slab=CollisionShape3D.new()
+	slab.shape=BoxShape3D.new()
+	slab.shape.size=Vector3(3860,8,3860)
+	slab.position.y=-4
+	floor_body.add_child(slab)
 	tracks()
 	highway()
 	rotary()
@@ -532,15 +537,18 @@ func docks():
 
 var lamp_pool=[]
 func street_lights(p,night):
-	for lamp in lamp_pool:lamp.hide()
-	if not night:return
+	if not night:
+		for lamp in lamp_pool:lamp.hide()
+		return
 	var nearest=[]
 	for key in active_props:
 		for pole in active_props[key]:
 			if not is_instance_valid(pole) or not pole.freeze or pole.mass not in [90.,780.]:continue
 			if pole.position.distance_squared_to(p)<6400:nearest.append(pole)
 	nearest.sort_custom(func(a,b):return a.position.distance_squared_to(p)<b.position.distance_squared_to(p))
-	for i in mini(6 if quality else 3,nearest.size()):
+	var amount=mini(3 if quality else 1,nearest.size())
+	for i in range(amount,lamp_pool.size()):lamp_pool[i].hide()
+	for i in amount:
 		if i>=lamp_pool.size():
 			var lamp=OmniLight3D.new()
 			lamp.light_color=Color("ffcc92")

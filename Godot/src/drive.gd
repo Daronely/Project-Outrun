@@ -461,6 +461,7 @@ func daylight(dt):
 	var sky=env.sky.sky_material
 	light.rotation_degrees=Vector3(-sun*68.,-34.+(solar_time-.38)*155.,0)
 	light.light_energy=daylight_level*.72
+	light.shadow_enabled=city.quality>0 and daylight_level>.22
 	light.light_color=Color("fff0d6").lerp(Color("ff9c54"),dusk)
 	env.ambient_light_energy=.25+.32*daylight_level
 	env.ambient_light_color=Color("627eb9").lerp(Color("c2d4eb"),daylight_level)

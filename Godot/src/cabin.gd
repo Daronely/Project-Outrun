@@ -146,6 +146,14 @@ func build(owner_car,body):
 		box(self,Vector3(side*.704,.594,-.636),Vector3(.055,.078,.81),CHARCOAL).rotation.x=-.57
 		mirror(side)
 	mirror(0)
+	box(self,Vector3(0,.08,.94),Vector3(1.65,.18,1.05),CHARCOAL)
+	box(self,Vector3(0,.34,1.31),Vector3(1.63,.47,.16),trim).rotation.x=-.19
+	for side in [-1,1]:
+		var x=side*.39
+		oval(self,Vector3(x,.202,1.),Vector3(.73,.15,.57),LEATHER)
+		oval(self,Vector3(x,.605,1.31),Vector3(.32,.204,.137),LEATHER)
+		box(self,Vector3(side*.767,.22,.85),Vector3(.12,.42,1.01),trim)
+		box(self,Vector3(side*.71,.59,1.12),Vector3(.09,.47,.18),CHARCOAL).rotation.x=-.36
 	box(self,Vector3(.439,.307,-.424),Vector3(.497,.015,.022),ALLOY)
 	box(self,Vector3(.439,.326,-.421),Vector3(.497,.006,.02),accent)
 	for i in 32:box(self,Vector3(.21+i*.014,.365,-.421),Vector3(.007,.0018,.002),LEATHER)
@@ -212,9 +220,9 @@ func build_hand(side):
 	oval(hand,Vector3.ZERO,Vector3(.079,.101,.063),trim)
 	oval(hand,Vector3(side*.009,0,.021),Vector3(.055,.073,.028),LEATHER)
 	for i in 4:
-		var y=.034-.021*i
-		oval(hand,Vector3(-side*.009,y,-.027),Vector3(.077-.004*i,.023,.036),trim)
-		oval(hand,Vector3(-side*.033,y,-.042),Vector3(.024,.022,.037),BLACK)
+		var y=.034-.022*i
+		oval(hand,Vector3(-side*.008,y,-.021),Vector3([.064,.071,.066,.055][i],.020,.028),trim).rotation.y=-side*.34
+		oval(hand,Vector3(-side*(.033-.002*i),y,-.037),Vector3(.021,.019,.035),LEATHER).rotation.y=side*.22
 	oval(hand,Vector3(-side*.036,.012,.007),Vector3(.032,.077,.034),trim).rotation.z=-side*.67
 	for i in 3:box(hand,Vector3(side*.004,.02-i*.012,.035),Vector3(.03,.003,.003),accent)
 	var arm=Node3D.new()
@@ -258,7 +266,9 @@ func _process(_dt):
 			screens[i][1].queue_redraw()
 			screens[i][0].render_target_update_mode=SubViewport.UPDATE_ONCE
 	for i in mirrors.size():
-		if tick>1 and tick%(6 if car.get_parent().city.quality else 12)!=i*2:continue
+		var period=6 if car.get_parent().city.quality else 12
+		if car.get_parent().was_dark:period*=2
+		if tick%period!=i*int(period/3.):continue
 		var data=mirrors[i]
 		var side=data[2]
 		var camera=data[1]
