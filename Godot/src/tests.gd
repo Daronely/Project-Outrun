@@ -60,8 +60,10 @@ func run():
 	await ticks(10)
 	verify(root.walker.position.distance_to(from)>.12,"walking moves capsule")
 	press(KEY_F)
-	await ticks(73)
+	await ticks(135)
 	verify(not root.walker.visible,"enter via F")
+	verify(root.rig.inside,"keep first person when boarding")
+	press(KEY_V)
 	car.hand=false
 	car.brake=0
 	verify(root.keys["Gear up"]==KEY_E and root.keys["Gear down"]==KEY_Q and root.keys.Clutch==KEY_ALT,"manual bindings")
@@ -213,7 +215,7 @@ func run():
 		traffic.rebuild()
 		verify(traffic.fleet.size()==traffic.COUNTS[i] and traffic.fleet.all(func(c):return c.active),"traffic level "+str(i),traffic.fleet.size())
 	verify(traffic.designs.size()==40 and traffic.signals.size()>0,"40 meshes and live signals")
-	verify(traffic.crowd.people.size()==58,"walkers follow density")
+	verify(traffic.crowd.people.size()==traffic.WALKERS[4],"walkers follow density")
 	var walker=traffic.crowd.first_pose
 	var lead=traffic.fleet[0]
 	var before=lead.node.position
@@ -371,10 +373,12 @@ func run():
 	car.linear_velocity=Vector3.FORWARD*13.
 	press(KEY_F)
 	verify(root.walker.visible and root.walker.roll>1,"moving exit starts tumble")
+	verify(is_instance_valid(root.walker.trunk) and root.walker.trunk.get_parent().get_child_count()==19,"player articulated impact")
 	await ticks(240)
 	verify(root.walker.roll<=0 and root.walker.is_on_floor(),"tumble recovery")
 	root.recover()
 
+	await street_tests()
 	root.stats=true
 	root.debug=true
 	await ticks(2)
@@ -479,3 +483,91 @@ func advanced():
 	root.audio.beep_clock=0.
 	root.audio.mix(car,false,.01)
 	verify(root.audio.beep_clock>.5,"engine-off chime")
+func street_tests():
+	var traffic=root.traffic
+	var w=root.walker
+	press(KEY_R)
+	verify(root.audio.station==0 and root.audio.radio.playing and root.keys.Recover==KEY_B,"radio and recovery bindings")
+	press(KEY_R)
+	verify(root.audio.station==1 and root.audio.radio.stream.get_length()>59,"second track")
+	press(KEY_R)
+	verify(root.audio.station==-1 and not root.audio.radio.playing,"radio off")
+	traffic.level=2
+	traffic.enabled=true
+	traffic.rebuild()
+	traffic.set_physics_process(false)
+	for c in traffic.fleet:
+		c.node.collision_layer=0
+		c.active=false
+	var start=car.position
+	var c=traffic.fleet[30]
+	var anchor=Vector3(start.x-5,0,start.z)
+	c.dir=Vector3.FORWARD
+	traffic.activate(c,anchor,0.)
+	press(KEY_F)
+	await ticks(86)
+	var obstacle=traffic.fleet[1]
+	obstacle.dir=Vector3.FORWARD
+	traffic.activate(obstacle,w.position+Vector3.BACK*7.,10.)
+	c.reserved=true
+	for step in 105:
+		for other in traffic.fleet:
+			if other.id!=1 and other.id!=30:other.active=false
+		traffic._physics_process(.01)
+	verify(obstacle.speed<.1 and obstacle.node.position.distance_to(w.position)>2.,"traffic stops before walker")
+	obstacle.active=false
+	c.reserved=false
+	obstacle.node.collision_layer=0
+	c.speed=0.
+	c.node.position=anchor
+	w.position=anchor+Vector3.RIGHT*1.72+Vector3.UP*.04
+	await ticks(12)
+	press(KEY_F)
+	await ticks(12)
+	verify(w.visible and w.approach!=null and not w.boarding,"walk to bike before mounting")
+	await ticks(130)
+	verify(car.bike and not w.visible and car.shell.rims.size()==2,"mount traffic motorcycle",car.position)
+	car.box.running=true
+	car.hand=false
+	car.brake=0
+	car.gas=1
+	await ticks(175)
+	verify(car.kmh>10 and car.contact>=2 and car.basis.y.y>.6,"motorcycle accelerates",car.kmh)
+	car.choose_vehicle(0)
+	car.spawn(start-Vector3.UP*.51,0)
+	await ticks(80)
+	press(KEY_F)
+	await ticks(85)
+	var npc=traffic.crowd
+	var old=npc.falls
+	npc.people[0][8]=w.position+Vector3.FORWARD
+	root.rig.global_basis=Basis.IDENTITY
+	w.attack(root.rig)
+	verify(npc.falls==old+1,"close punch")
+	w.strike=0
+	w.armed=true
+	npc.people[1][8]=w.position+Vector3.FORWARD*9
+	w.attack(root.rig)
+	verify(npc.falls==old+2,"pistol hit")
+	w.armed=false
+	c=traffic.fleet[2]
+	c.dir=Vector3.FORWARD
+	traffic.activate(c,anchor,0.)
+	w.position=anchor+Vector3.RIGHT*2.35+Vector3.UP*.04
+	await ticks(14)
+	press(KEY_F)
+	await ticks(153)
+	verify(car.borrowed==2 and not w.visible and not c.active,"enter stopped fastback")
+	for model in 40:
+		if model in [0,8,12,17,20,27]:continue
+		car.choose_vehicle(0,model)
+		car.shell.sync(car)
+		car.shell.cockpit(true)
+		car.shell.cockpit(false)
+		await ticks(1)
+	verify(car.borrowed==39,"cycle all 34 street shells")
+	verify(car.position.y>0,"solid ground after vehicle swaps")
+	car.choose_vehicle(0)
+	traffic.set_physics_process(true)
+	traffic.level=0
+	root.recover()

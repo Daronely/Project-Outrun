@@ -37,6 +37,14 @@ func voice(kind):
 			var catch=smoothstep(.42,.55,sec)
 			v=((.32*spin+.23*low)*(.74+.26*churn)*(1.-catch)+catch*(.43*sin(t*53.+t*t*2)+.18*sin(t*106.)+.22*low)+low*maxf(0,1-sec*34))*(1.-smoothstep(.72,1.,sec))
 		if kind==4:v=.36*sin(785*t-194*cos(t))+.094*sin(1570*t-388*cos(t))
+		if kind>=6:
+			var sec=i/22050.
+			var decay=[44.,115.,23.,17.][kind-6]
+			var freq=[142.,1130.,83.,61.][kind-6]
+			var tail=sec-.046
+			v=(.55*low+.4*sin(freq*t))*exp(-decay*sec)
+			if kind==6 and tail>0:v+=.45*sin(620*t)*exp(-tail*58.)
+			if kind==9:v+=rng.randf_range(-.74,.74)*exp(-sec*28.)
 		data.encode_s16(i*2,clampi(int(v*31000),-32767,32767))
 	wav.mix_rate=22050
 	wav.format=AudioStreamWAV.FORMAT_16_BITS
@@ -48,7 +56,38 @@ func voice(kind):
 	add_child(src)
 	src.play()
 	return src
+var radio=AudioStreamPlayer.new()
+var station=-1
+var tracks=[preload("res://radio0.ogg"),preload("res://radio1.ogg")]
+var effects=[]
+var previous_gear=1
+var headlights=false
+
+func next_track():
+	station=(station+2)%3-1
+	radio.stop()
+	if station<0:return "RADIO   /   OFF"
+	radio.stream=tracks[station]
+	radio.volume_db=linear_to_db(maxf(.0001,music_level*.48))
+	radio.play()
+	return ["NIGHT EXPRESS","SUNLIT BOULEVARD"][station]
+
+func effect(index):
+	effects[index].volume_db=linear_to_db(maxf(.0001,volume*.9))
+	effects[index].play()
+
 func _ready():
+	add_child(radio)
+	radio.finished.connect(func():
+		if station>=0:
+			station=1-station
+			radio.stream=tracks[station]
+			radio.play())
+	for i in range(6,10):
+		var s=voice(i)
+		s.stop()
+		s.stream.loop_mode=AudioStreamWAV.LOOP_DISABLED
+		effects.append(s)
 	music.stream=preload("res://menu.ogg")
 	music.volume_db=-80
 	add_child(music)
@@ -67,6 +106,12 @@ func _ready():
 	source.queue_free()
 func mix(car,menu,dt):
 	if music.stream==null:return
+	radio.stream_paused=menu or get_parent().walker.visible
+	radio.volume_db=linear_to_db(maxf(.0001,music_level*.48))
+	if car.box.gear!=previous_gear:effect(0)
+	if headlights!=car.shell.lit:effect(1)
+	previous_gear=car.box.gear
+	headlights=car.shell.lit
 	blend=move_toward(blend,1. if menu else 0.,dt*4.)
 	if menu and music_level>0 and not music.playing and not music.stream_paused:music.play()
 	music.volume_db=linear_to_db(maxf(.0001,blend*music_level*.55))

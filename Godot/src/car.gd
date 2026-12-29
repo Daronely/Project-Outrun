@@ -81,10 +81,20 @@ var profile=FLEET[0]
 func drive_name():
 	return "RWD" if profile[3]==0 else ("FWD" if profile[3]==1 else "AWD")
 
-func choose_vehicle(index):
+var borrowed=-1
+var bike=false
+func choose_vehicle(index,model=-1):
 	var keep_lights=shell.lit if shell else false
 	variant=index
 	profile=FLEET[index]
+	borrowed=model
+	bike=model>=30
+	if model>=0:
+		var spec=preload("res://src/models.gd").SPECS[model]
+		profile=[spec[0],1100 if bike else clampf(spec[3]*330,990,2040),.81 if bike else .94,0.,model,spec[1],"313d50"]
+		variant=1
+	get_child(0).shape.size=Vector3(.78,.49,2.18) if bike else Vector3(1.92,.49,4.56)
+	get_child(1).shape.size=Vector3(.56,.64,.65) if bike else Vector3(1.45,.56,1.91)
 	mass=profile[1]
 	inertia=Vector3(2210,2550,625)*mass/1450.
 	if shell:
@@ -192,7 +202,7 @@ func _physics_process(dt):
 	contact=0
 	# Stage one samples all four contact patches before coupling the axle springs.
 	for i in 4:
-		var mount=global_transform*HUBS[i]
+		var mount=global_transform*(HUBS[i]*Vector3(.38,1,.57) if bike else HUBS[i])
 		ray.from=mount
 		ray.to=mount-up*(REST+R)
 		var h=space.intersect_ray(ray)

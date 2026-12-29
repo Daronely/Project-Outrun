@@ -129,7 +129,50 @@ func bodywork():
 			arch.generate_normals()
 			shape(self,arch.commit(),Vector3.ZERO,black)
 
+var bike_body
+var parked
+func make_bike(id):
+	var builder=preload("res://src/models.gd").new()
+	var spec=builder.SPECS[id]
+	var coat=StandardMaterial3D.new()
+	coat.vertex_color_use_as_albedo=true
+	coat.cull_mode=BaseMaterial3D.CULL_DISABLED
+	coat.roughness=.38
+	bike_body=Node3D.new()
+	add_child(bike_body)
+	bike_body.position.y=-.51
+	for seated in [true,false]:
+		var body=MeshInstance3D.new()
+		builder.rider=seated
+		builder.cache.clear()
+		body.mesh=builder.build(id)
+		body.material_override=coat
+		if seated:bike_body.add_child(body)
+		else:
+			parked=body
+			parked.position.y=-.51
+			add_child(parked)
+			parked.hide()
+	for axle in [11,12]:
+		var rim=MeshInstance3D.new()
+		rim.mesh=builder.axle(id)
+		rim.material_override=coat
+		rim.position=Vector3(0,spec[10]-.51,spec[3]*spec[axle])
+		add_child(rim)
+		rims.append(rim)
+	var beam=SpotLight3D.new()
+	beam.position=Vector3(0,.37,-.91)
+	beam.rotation.x=-.11
+	beam.spot_range=28
+	beam.light_energy=6
+	add_child(beam)
+	lamps.append(beam)
+	set_lights(false)
+
 func _ready():
+	if get_parent().bike:
+		make_bike(get_parent().borrowed)
+		return
 	bodywork()
 	# Glasshouse, crown and sculpted front and rear fascias.
 	roof.append(loft([[-1.098,.298,.36,.778,.704],[-.61,.305,.667,.772,.675],[-.29,.31,.802,.741,.621],[.09,.312,.855,.74,.62],[.49,.317,.842,.753,.626],[.83,.327,.764,.768,.65],[1.28,.343,.524,.793,.707],[1.62,.354,.392,.811,.734]],Color("173247")))
@@ -189,7 +232,7 @@ func _ready():
 	set_lights(false)
 	cube(self,Vector3(0,.031,2.282),Vector3(.442,.108,.028),Color("c0c6c1"))
 	var plate=Label3D.new()
-	plate.text="MD  •  260"
+	plate.text="MD  •  270"
 	plate.font_size=42
 	plate.pixel_size=.00168
 	plate.modulate=Color("16222d")
@@ -242,7 +285,7 @@ func _ready():
 		var builder=preload("res://src/models.gd").new()
 		var spec=builder.SPECS[model]
 		for child in get_children():
-			if child not in rims+inside_parts+lamps and child not in bumpers.values():child.hide()
+			if child not in rims+inside_parts+lamps:child.hide()
 		var arrays=builder.build(model).surface_get_arrays(0)
 		var vertices=arrays[Mesh.ARRAY_VERTEX]
 		var scale_body=Vector3(1.91/spec[2],1.,4.46/spec[3])
@@ -278,6 +321,9 @@ func _ready():
 var cabin
 var door
 func open_door(side):
+	if bike_body:
+		cockpit(not get_parent().get_parent().walker.visible)
+		return
 	if not door:
 		door=Node3D.new()
 		add_child(door)
@@ -295,6 +341,10 @@ func open_door(side):
 	motion.tween_property(door,"rotation:y",0.,.26)
 	motion.tween_callback(door.hide)
 func sync(c):
+	if bike_body:
+		bike_body.rotation.z=c.rack*minf(1.,c.kmh/38.)
+		for i in 2:rims[i].basis=Basis(Vector3.UP,-c.rack if not i else 0)*Basis(Vector3.RIGHT,-c.spin[i*2])
+		return
 	for i in 4:
 		rims[i].position=c.HUBS[i]-Vector3.UP*(c.REST-c.travel[i])
 		rims[i].basis=Basis(Vector3.UP,-c.rack if i<2 else 0)*Basis(Vector3.RIGHT,-c.spin[i])
@@ -303,6 +353,10 @@ func sync(c):
 	lamp_mat.emission_energy_multiplier=3. if c.box.brake>.1 or c.hand else (.95 if lit else .32)
 
 func cockpit(active):
+	if bike_body:
+		bike_body.visible=not active
+		parked.visible=active
+		return
 	if active==interior:return
 	interior=active
 	cabin.visible=active
@@ -328,6 +382,7 @@ func repair():
 	hit_delay=0.
 
 func dent(point,severity):
+	if bike_body:return
 	if severity<4.2 or hit_delay>0:return
 	hit_delay=.18
 	var intrusion=clampf(severity*.017,.07,.45)

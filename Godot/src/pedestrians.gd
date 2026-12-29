@@ -38,6 +38,7 @@ func _ready():
 
 func rebuild(pos,amount):
 	people.clear()
+	frame=0
 	count=amount
 	last=pos
 	var walks=[]
@@ -74,6 +75,7 @@ var catalog=[]
 var falls=0
 var poses=[]
 var target
+var sample=[]
 
 func outfit(i):
 	var skin=Color(["db9971","824a35","f5c29d","b47152","643d30"][i%5])
@@ -82,20 +84,24 @@ func outfit(i):
 	var pants=Color(["272838","41566d","726252","393e33"][i%4])
 	var shoe=Color("f3eddc") if i%3 else Color("231e28")
 	var ink=Color("271e24")
-	return [top,skin,hair,top,top,pants,pants,shoe,shoe,hair,ink,ink,ink,ink,shoe,top,skin,skin,ink,shoe,pants,shoe,hair,ink,pants,pants,top,top]
+	var sleeve=skin if i%5 in [1,3] else top
+	var shin=skin if i%4 in [0,1] else pants
+	return [top,skin,hair,sleeve,sleeve,pants,pants,shoe,shoe,hair,ink,ink,ink,ink,shoe,top,skin,skin,ink,shoe,pants,shoe,hair,ink,shin,shin,skin if i%3 else sleeve,skin if i%3 else sleeve]
 
 func part(id,pose,pos,size,angle=0.):
 	var result=pose*Transform3D(Basis(Vector3.RIGHT,angle).scaled_local(size),pos)
 	if target==batch.multimesh:poses[id]=result
+	elif sample.size():sample[id]=result
 	target.set_instance_transform(id,result)
 
-func pose_person(k,pose,id,state,stride,phase,output=null,air=false):
+func pose_person(k,pose,id,state,stride,phase,output=null,air=false,duck=0.):
 	target=output if output else batch.multimesh
 	pose=pose.scaled_local(Vector3(1.,.945+.022*(id%6),1.))
 	var running=state==19
-	var lean=.24 if state in [2,17,19] else .06
+	var lean=(.24 if state in [2,17,19] else .06)+duck*.39
 	var width=.36 if id%2 else .43
-	var torso=pose.translated_local(Vector3(0,.84,0)).rotated_local(Vector3.RIGHT,-lean)
+	var hip_height=.84-.44*duck
+	var torso=pose.translated_local(Vector3(0,hip_height,0)).rotated_local(Vector3.RIGHT,-lean)
 	part(k,torso,Vector3(0,.31,0),Vector3(width,.62,.25))
 	var head=torso.translated_local(Vector3(0,.76,0)).rotated_local(Vector3.UP,.76 if state==11 else (-.76 if state==12 else 0.))
 	if state in [4,10,13,17]:head=head.rotated_local(Vector3.RIGHT,-.39)
@@ -105,10 +111,11 @@ func pose_person(k,pose,id,state,stride,phase,output=null,air=false):
 	for j in 2:
 		var s=j*2-1
 		var swing=s*stride*(.87 if running else .39)
-		var leg=pose.translated_local(Vector3(s*.105,.84,0)).rotated_local(Vector3.RIGHT,swing)
+		var leg=pose.translated_local(Vector3(s*.105,hip_height,0)).rotated_local(Vector3.RIGHT,swing*(1.-.71*duck)+1.14*duck)
 		part(k+5+j,leg,Vector3(0,-.19,0),Vector3(.17,.398,.19))
-		var knee=(.8 if running else .38)*maxf(0,-s*cos(phase))*absf(stride)
-		if air:knee=.91
+		var knee=(1.16 if running else .46)*maxf(0,-s*cos(phase))
+		knee=lerpf(knee,2.25,duck)
+		if air:knee=1.04+s*.33
 		leg=leg.translated_local(Vector3(0,-.38,0)).rotated_local(Vector3.RIGHT,-knee)
 		part(k+24+j,leg,Vector3(0,-.185,0),Vector3(.145,.39,.163))
 		part(k+7+j,leg,Vector3(0,-.378,-.049),Vector3(.175,.14,.29))
@@ -121,7 +128,9 @@ func pose_person(k,pose,id,state,stride,phase,output=null,air=false):
 				14:angle=2.86
 				16:angle=2.05
 				6:angle=.02
+		if air:angle=.69+.42*s+.28*sin(phase)
 		var arm=torso.translated_local(Vector3(s*(width*.5+.055),.55,0)).rotated_local(Vector3.RIGHT,angle)
+		if air:arm=arm.rotated_local(Vector3.BACK,s*.85)
 		part(k+3+j,arm,Vector3(0,-.132,0),Vector3(.132,.285,.148))
 		arm=arm.translated_local(Vector3(0,-.261,0)).rotated_local(Vector3.RIGHT,.87 if running else (.21 if angle<.9 else .08))
 		part(k+26+j,arm,Vector3(0,-.124,0),Vector3(.112,.269,.119))
@@ -139,13 +148,15 @@ func pose_person(k,pose,id,state,stride,phase,output=null,air=false):
 		part(k+10+j,head,Vector3(s*.058,.021,-.126),Vector3(.031,.028,.012))
 		part(k+12+j,head.rotated_local(Vector3.BACK,s*(id%3-1)*.32),Vector3(s*.023,-.067,-.126),Vector3(.052,.012,.014))
 	part(k+14,head,Vector3(0,.209,-.047),Vector3(.31,.062,.39) if id%4==0 else Vector3.ZERO)
-	part(k+15,pose,Vector3(0,.849,0),Vector3(width+.04,.26 if id%3 else .095,.28))
+	part(k+15,pose,Vector3(0,hip_height+.009,0),Vector3(width+.04,.26 if id%3 else .095,.28))
 	part(k+20,torso,Vector3(0,.31,.166),Vector3(.32,.44,.17) if state==7 else Vector3.ZERO)
 	part(k+21,torso,Vector3(0,.44,-.128),Vector3(.29 if id%2 else .032,.068 if id%2 else .54,.012))
 	part(k+22,head,Vector3(0,-.118,-.103),Vector3(.23,.095,.064) if id%6==2 else Vector3.ZERO)
 	part(k+23,head,Vector3(0,.027,-.13),Vector3(.26,.064,.021) if id%7==0 else Vector3.ZERO)
 
+var frame=0
 func animate():
+	frame+=1
 	for i in people.size():
 		var p=people[i]
 		var t=fmod(p[3]+clock*p[4],2*p[2])
@@ -154,6 +165,7 @@ func animate():
 		if i==0:first_pose=pose
 		p[8]=pose.origin
 		if p[7]>clock:continue
+		if frame>1 and i%3!=frame%3 and pose.origin.distance_squared_to(last)>10000:continue
 		var phase=clock*(3.2+p[4]*1.96)+i
 		pose.origin.y+=.034*absf(sin(phase))
 		pose_person(i*PARTS,pose,p[6],p[5],sin(phase),phase)
@@ -182,19 +194,32 @@ func fall(i,velocity,offset=Vector3.ZERO):
 	if person[7]>clock:return
 	person[7]=clock+10
 	falls+=1
+	var body=articulate(i,velocity,offset)
+	get_tree().create_timer(9,false).timeout.connect(body.get_parent().queue_free)
+	if velocity.length()>13:ground_mark(person[8],.204)
+
+func player_fall(w,velocity):
+	sample.resize(PARTS)
+	pose_person(0,w.global_transform,2,19,sin(w.gait),w.gait,w.avatar.multimesh,true)
+	var trunk=articulate(-1,velocity,Vector3.ZERO)
+	sample.clear()
+	trunk.angular_velocity=w.basis.x*-9.
+	return trunk
+
+func articulate(i,velocity,offset):
 	var group=Node3D.new()
 	add_child(group)
-	get_tree().create_timer(9,false).timeout.connect(group.queue_free)
 	var bones={}
 	for j in [0,1,3,4,5,6,24,25,26,27,2,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23]:
 		var idx=i*PARTS+j
-		var pose=poses[idx].translated(offset)
-		batch.multimesh.set_instance_transform(idx,Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO),Vector3.ZERO))
+		var pose=poses[idx].translated(offset) if i>=0 else sample[j]
+		if i>=0:batch.multimesh.set_instance_transform(idx,Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO),Vector3.ZERO))
 		if pose.basis.determinant()==0:continue
 		var r
 		if (j<7 and j!=2) or j>=24:
 			r=Debris.body(group,pose.orthonormalized(),pose.basis.get_scale(),30 if j==0 else 6,velocity.limit_length(15)*.64+Vector3.UP*2.7,0)
-			r.collision_mask=7
+			r.collision_mask=1 if i<0 else 7
+			if i<0:r.collision_layer=0
 			r.angular_damp=3.5
 			r.linear_damp=.48
 			bones[j]=r
@@ -207,9 +232,8 @@ func fall(i,velocity,offset=Vector3.ZERO):
 				joint.node_a=joint.get_path_to(bones[parent])
 				joint.node_b=joint.get_path_to(r)
 		else:r=bones[1 if j==2 else [24,25,1,1,1,1,1,1,0,26,27,27,27,0,0,1,1][j-7]]
-		Debris.block(r,pose,Color("792733") if j==0 and velocity.length()>13 else catalog[person[6]][j])
-	if velocity.length()>13:
-		ground_mark(person[8],.204)
+		Debris.block(r,pose,Color("792733") if j==0 and velocity.length()>13 else catalog[people[i][6] if i>=0 else 2][j])
+	return bones[0]
 
 func collide(n,v,dt):
 	if v.length_squared()<3:return

@@ -268,7 +268,7 @@ func _process(_dt):
 	for i in mirrors.size():
 		var period=6 if car.get_parent().city.quality else 12
 		if car.get_parent().was_dark:period*=2
-		if tick%period!=i*int(period/3.):continue
+		if tick!=i+1 and tick%period!=i*int(period/3.):continue
 		var data=mirrors[i]
 		var side=data[2]
 		var camera=data[1]

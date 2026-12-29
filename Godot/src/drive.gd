@@ -1,5 +1,5 @@
 extends Node3D
-const BIND={"Throttle":KEY_W,"Brake":KEY_S,"Left":KEY_A,"Right":KEY_D,"Handbrake":KEY_SPACE,"Gear up":KEY_E,"Gear down":KEY_Q,"Clutch":KEY_ALT,"Transmission":KEY_G,"Lights":KEY_L,"Ignition":KEY_I,"View":KEY_V,"Look back":KEY_C,"Recover":KEY_R,"Traction":KEY_T,"Telemetry":KEY_F1,"Physics":KEY_F2,"Travel":KEY_F3,"Circuit":KEY_ENTER,"Map":KEY_M,"Interact":KEY_F,"Pause":KEY_ESCAPE}
+const BIND={"Throttle":KEY_W,"Brake":KEY_S,"Left":KEY_A,"Right":KEY_D,"Handbrake":KEY_SPACE,"Gear up":KEY_E,"Gear down":KEY_Q,"Clutch":KEY_ALT,"Transmission":KEY_G,"Lights":KEY_L,"Ignition":KEY_I,"View":KEY_V,"Look back":KEY_C,"Recover":KEY_B,"Radio":KEY_R,"Traction":KEY_T,"Telemetry":KEY_F1,"Physics":KEY_F2,"Travel":KEY_F3,"Circuit":KEY_ENTER,"Map":KEY_M,"Interact":KEY_F,"Pause":KEY_ESCAPE}
 const PAD={"Ignition":JOY_BUTTON_BACK,"Lights":JOY_BUTTON_DPAD_LEFT,"Handbrake":JOY_BUTTON_A,"Gear up":JOY_BUTTON_RIGHT_SHOULDER,"Gear down":JOY_BUTTON_LEFT_SHOULDER,"Clutch":JOY_BUTTON_X,"Transmission":JOY_BUTTON_DPAD_UP,"View":JOY_BUTTON_Y,"Look back":JOY_BUTTON_RIGHT_STICK,"Recover":JOY_BUTTON_B,"Traction":JOY_BUTTON_DPAD_DOWN,"Travel":JOY_BUTTON_DPAD_RIGHT,"Circuit":JOY_BUTTON_LEFT_STICK,"Pause":JOY_BUTTON_START}
 var nav=preload("res://src/navigation.gd").new()
 var traffic=preload("res://src/traffic.gd").new()
@@ -73,7 +73,14 @@ func _ready():
 			keys.View=KEY_V
 			keys["Look back"]=KEY_C
 		cfg.set_value("config","layout",3)
-	cfg.set_value("config","layout",4)
+	if cfg.get_value("config","layout",0)<5:
+		if keys.Recover==KEY_R and KEY_B not in keys.values():keys.Recover=KEY_B
+		if keys.values().count(keys.Radio)>1:
+			for free in range(KEY_A,KEY_Z+1):
+				if free not in keys.values():
+					keys.Radio=free
+					break
+	cfg.set_value("config","layout",5)
 	old_launcher=not OS.has_feature("editor") and not sim and "self-update" not in args
 	traffic.level=0 if sim else clampi(cfg.get_value("config","traffic",2),0,4)
 	car.mode=clampi(cfg.get_value("config","mode",1 if cfg.get_value("config","arcade",false) else 0),0,2)
@@ -156,7 +163,7 @@ func _ready():
 		gate.add_child(bar)
 	quality()
 	travel(0)
-	tip="I   Ignition      G   Gearbox      V   View      M   Map      F   Walk      F4   Vehicle      Esc   Menu"
+	tip="I   Ignition      G   Gearbox      V   View      M   Map      F   Walk      R   Radio      B   Recover      Esc   Menu"
 	fade=7.
 	if OS.has_feature("editor") and "foot" in args:walker.exit_car(car)
 	if "cockpit" in args:rig.inside=true
@@ -190,7 +197,7 @@ func save():
 	cfg.set_value("config","fines",traffic.police.fines)
 	cfg.set_value("config","manual",car.box.manual)
 	cfg.set_value("config","music",audio.music_level)
-	cfg.set_value("config","vehicle",car.variant)
+	if car.borrowed<0:cfg.set_value("config","vehicle",car.variant)
 	cfg.set_value("config","response",rig.response)
 	cfg.set_value("race","best",record)
 	cfg.set_value("config","volume",audio.volume)
@@ -352,6 +359,10 @@ func handle_input(e):
 		elif not page:rig.turn(e.relative.limit_length(110)*.00155)
 		else:hud.mouse(e.position,false)
 		return
+	if not page and walker.visible and e is InputEventMouseButton and e.pressed:
+		if e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:walker.armed=not walker.armed
+		if e.button_index==MOUSE_BUTTON_LEFT:walker.attack(rig)
+		return
 	if page==5 and e is InputEventMouseButton and e.pressed:
 		if e.button_index==MOUSE_BUTTON_RIGHT:nav.clear()
 		elif e.button_index==MOUSE_BUTTON_LEFT:hud.pin(e.position)
@@ -407,7 +418,7 @@ func handle_input(e):
 		return
 	if k=="Interact":
 		if walker.visible:
-			if walker.position.distance_to(car.position)<3.35 and not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(walker.position+Vector3.UP,car.position,1)):
+			if walker.nearest_ride()!=null:
 				walker.board(car)
 				rig.reset()
 		elif next<0 and not walker.exit_car(car):
@@ -425,6 +436,9 @@ func handle_input(e):
 		return
 	if walker.visible and k not in ["Recover","Travel"]:return
 	match k:
+		"Radio":
+			tip=audio.next_track()
+			fade=2.
 		"Recover":recover()
 		"View":rig.inside=not rig.inside;rig.reset()
 		"Travel":menu(2)

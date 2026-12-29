@@ -48,7 +48,11 @@ func _draw():
 	if game.walker.visible:
 		map()
 		panel(center.x-230,size.y-72,460,48)
-		var near=game.focus().distance_to(car.position)<3.35
+		var near=game.walker.nearest_ride()!=null
+		txt(Vector2(center.x,size.y-84),"WHEEL   /   "+("PISTOL" if game.walker.armed else "FISTS")+"      LMB   /   ATTACK",16,WHITE,M,.5)
+		if game.walker.armed:
+			draw_circle(center,3,WHITE)
+			if game.walker.strike>.25:draw_arc(center,11,0,TAU,20,ORANGE,2)
 		txt(Vector2(center.x,size.y-40),"WASD    WALK       V    VIEW       "+("F    ENTER" if near else "%d m    CAR"%game.focus().distance_to(car.position)),23,AQUA,B,.5)
 		return
 	var x=size.x-288

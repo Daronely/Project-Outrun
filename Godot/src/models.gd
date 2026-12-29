@@ -74,6 +74,7 @@ func loft(rows,col):
 func box(x,y,z,w,h,l,col):
 	loft([[z-l*.5,w,w,y-h*.5,y+h*.5],[z+l*.5,w,w,y-h*.5,y+h*.5]],col)
 
+var rider=true
 var axles={}
 func axle(i):
 	if axles.has(i):return axles[i]
@@ -130,6 +131,7 @@ func bike(i,s,col):
 	box(0,h,.574,.273,.075,.09,Color.RED)
 	for side in [-1,1]:
 		rod(Vector3(side*.14,h*.5,.014),Vector3(side*.18,h*.483,l*.38),.093,TRIM)
+		if not rider:continue
 		var knee=Vector3(side*.235,h-.153,-.18)
 		var foot=Vector3(side*.208,h-.463,.077)
 		rod(hip+Vector3.RIGHT*side*.101,knee,.143,DARK)
@@ -139,6 +141,7 @@ func bike(i,s,col):
 		rod(shoulder+Vector3.RIGHT*.14*side,elbow,.121,col)
 		rod(elbow,bars+Vector3.RIGHT*.303*side,.097,DARK)
 		if i in [31,37]:box(side*.285,h-.15,.481,.20,.352,.51,col)
+	if not rider:return
 	rod(hip,shoulder,.327,Color("283343"))
 	box(0,shoulder.y,shoulder.z,.41,.13,.229,col)
 	var y=shoulder.y+.258

@@ -1,8 +1,8 @@
 extends Node3D
 # Nearby agents follow grid lanes and a closed beltway. Impacts hand control to physics.
 const LEVELS=["Off","Light","Medium","High","Very High"]
-const COUNTS=[0,24,48,80,112]
-const WALKERS=[0,12,24,40,58]
+const COUNTS=[0,32,64,100,144]
+const WALKERS=[0,20,38,64,88]
 var crowd=preload("res://src/pedestrians.gd").new()
 var police=preload("res://src/pursuit.gd").new()
 var on_belt=false
@@ -139,6 +139,8 @@ func activate(c,q,vel):
 	c.goal=c.speed
 	c.turn=null
 	c.junction=null
+	c.stopped=0.
+	c.reserved=false
 	c.cool=0.
 	c.replan=0.
 
@@ -148,7 +150,7 @@ func available(c,q):
 	return true
 
 func spawn(c,initial):
-	var p=player.position
+	var p=get_parent().focus()
 	c.active=false
 	c.chasing=false
 	c.wreck=0.
@@ -175,7 +177,7 @@ func spawn(c,initial):
 		var grid=city.X if vertical else city.Z
 		var x=p.x if vertical else p.z
 		var line=nearest(grid,x+rng.randf_range(-170,170))
-		if attempt<4 and c.id<limit*.38:line=nearest(grid,x)
+		if attempt<4 and c.id<limit*.50:line=nearest(grid,x)
 		var offset=1.8+3.6*rng.randi_range(0,int(city.half(line)/3.59)-1)
 		q=Vector3(line,0,p.z) if vertical else Vector3(p.x,0,line)
 		q+=d.cross(Vector3.UP)*offset+d*rng.randf_range(-203,203)
@@ -219,14 +221,14 @@ func rebuild():
 		var c=make_car(i,on_belt and i%17==0)
 		fleet.append(c)
 		spawn(c,true)
-	crowd.rebuild(player.position,WALKERS[level] if enabled else 0)
+	crowd.rebuild(get_parent().focus(),WALKERS[level] if enabled else 0)
 	refresh_signals()
 
 func phase(vertical):
 	return fmod(elapsed+(0. if vertical else 13.),26.)
 
 func refresh_signals():
-	var p=player.position
+	var p=get_parent().focus()
 	var nearby={}
 	if enabled and level>0:
 		for x in city.X:
@@ -326,6 +328,8 @@ func plan(c):
 			if distance>0 and distance<30 and absf(offset.dot(side))<1.46:
 				c.goal=minf(c.goal,maxf(0,(distance-3.8)*.79))
 	var pass_slow=false
+	var blocked=false
+	var clearance=INF
 	var yield_right=false
 	for other in fleet:
 		if other.id==c.id or not other.active:continue
@@ -336,15 +340,24 @@ func plan(c):
 			yield_right=true
 			c.goal=minf(c.goal,c.cruise*.48)
 		if ahead<=0 or absf(gap.dot(side))>2.1:continue
-		var space=ahead-2.2-(c.length+other.length)*.5
+		# Let crossing queues drain in stable order, preserving a hard clearance.
+		if absf(other.dir.dot(d))<.65 and other.speed<.5 and c.stopped>1. and c.id<other.id:
+			if absf(gap.dot(side))>1.6 or ahead>(c.length+other.length)*.5+.25:continue
+		var space=ahead-(.65 if c.stopped>1. else 2.2)-(c.length+other.length)*.5
 		c.goal=minf(c.goal,maxf(0,space*.79*c.style))
 		if space<24 and other.speed<c.cruise*.85:pass_slow=true
+		clearance=minf(space,clearance)
+		if space<2:blocked=true
+	if blocked and c.stopped>2 and remain>24:
+		change_lane(c,c.lane<3)
+		if c.lane!=c.offset and clearance>.2:c.goal=maxf(c.goal,.75)
 	if remain>33 and c.turn==null:
 		if yield_right:change_lane(c,true)
 		elif pass_slow and c.style>=1:change_lane(c,c.lane<3)
 		elif c.style>1 and rng.randf()<.008:change_lane(c,c.lane<3)
 
 func travel(c,dt):
+	c.stopped=c.stopped+dt if c.speed<.6 else 0.
 	c.speed=move_toward(c.speed,c.goal,dt*(3.3*c.style if c.goal>c.speed else 10.))
 	var dist=c.speed*dt
 	var old=c.offset
@@ -395,11 +408,12 @@ func _physics_process(dt):
 	if tick%24==0:
 		locate()
 		refresh_signals()
-	if tick%4==0:crowd.step(dt*4,player.position)
+	var focus=get_parent().focus()
+	if tick%4==0:crowd.step(dt*4,focus)
 	police.step(dt)
 	for c in fleet:
 		if not c.active:
-			if tick%150==c.id:spawn(c,false)
+			if tick%180==c.id:spawn(c,false)
 			continue
 		var p=c.node.position
 		var delta=player.position-p
@@ -427,11 +441,24 @@ func _physics_process(dt):
 			continue
 		if delta.length_squared()<121:check_contact(c,delta)
 		if c.wreck>0:continue
-		if not c.chasing and (delta.length_squared()>(424*424 if c.highway else 310*310) or (not c.highway and (p.x<city.X[0] or p.x>city.X[-1] or p.z<city.Z[0] or p.z>city.Z[-1]))):
+		if not c.chasing and (p.distance_squared_to(focus)>(424*424 if c.highway else 310*310) or (not c.highway and (p.x<city.X[0] or p.x>city.X[-1] or p.z<city.Z[0] or p.z>city.Z[-1]))):
 			spawn(c,false)
 			continue
 		if c.rescue:c.rescue.material_override.albedo_color=red if tick%58<29 else Color.WHITE
 		c.cool-=dt
+		var walker=get_parent().walker
+		if c.get("reserved",false):continue
+		if walker.visible:
+			var offset=walker.position-p
+			var distance=offset.dot(c.dir)
+			if distance>0 and absf(offset.y)<1.9 and absf(offset.dot(c.dir.cross(Vector3.UP)))<1.53:
+				var gap=distance-c.length*.5-.7
+				if gap<c.speed*c.speed/20.+2:
+					c.goal=0.
+					c.speed=minf(c.speed,sqrt(maxf(0,gap*20.)))
+					if gap<.06:continue
+					travel(c,dt)
+					continue
 		if c.chasing and not c.highway:
 			police.pursue(c,dt)
 		else:

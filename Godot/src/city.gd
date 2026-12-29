@@ -329,6 +329,18 @@ func _ready():
 	base.material_override=StandardMaterial3D.new()
 	base.material_override.albedo_color=ROAD
 	preload("res://src/finish.gd").grain(base.material_override,.24,.31)
+	base.material_override.roughness=.91
+	var aggregate=NoiseTexture2D.new()
+	var stone=FastNoiseLite.new()
+	stone.frequency=.24
+	stone.fractal_octaves=3
+	aggregate.noise=stone
+	aggregate.seamless=true
+	aggregate.as_normal_map=true
+	aggregate.bump_strength=.55
+	base.material_override.normal_enabled=true
+	base.material_override.normal_texture=aggregate
+	base.material_override.normal_scale=.28
 	add_child(base)
 	# Solid foundation, including the underside of the raised sidewalks.
 	var slab=CollisionShape3D.new()

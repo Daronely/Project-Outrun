@@ -25,7 +25,7 @@ func _ready():
 func turn(v):
 	orbit-=v.x
 	pitch=clampf(pitch-v.y,-.32,.42)
-	if inside: orbit=clampf(orbit,-1.85,1.85)
+	if inside: orbit=clampf(orbit,-2.62,2.62)
 	wait=1.25
 
 func reset():
@@ -54,7 +54,7 @@ func follow(dt,behind):
 	previous=behind
 	if inside and not behind:
 		head=head.lerp(-a*.0024,1-exp(-10*dt))
-		global_position=t*(Vector3(-.386,.654,.199)+head+Vector3.UP*jolt*.5)
+		global_position=t*((Vector3(0,1.03,-.19) if car.bike else Vector3(-.386,.654,.199))+head+Vector3.UP*jolt*.5)
 		var heading=Basis.looking_at(-t.basis.z) if absf(t.basis.z.y)<.98 else t.basis
 		global_basis=t.basis.orthonormalized().slerp(heading,.36)*Basis(Vector3.UP,orbit)*Basis(Vector3.RIGHT,pitch-.206)
 		fov=cockpit_fov
