@@ -1,20 +1,20 @@
-# Outrun 2 • Meridian 2.2.0
+# Outrun 2 • Meridian 2.3.0
 
-**Windows x64** · [Download launcher](https://raw.githubusercontent.com/Daronely/Project-Outrun/c49b0e6df3541a11070a28f5039b681cbcb2e538/Meridian.exe) · [Offline ZIP](https://raw.githubusercontent.com/Daronely/Project-Outrun/c49b0e6df3541a11070a28f5039b681cbcb2e538/Meridian-Offline.zip) · [راهنمای فارسی](README.fa.md)
+[Windows launcher](https://github.com/Daronely/Project-Outrun/releases/download/v2.3.0/Meridian.exe) · [Offline ZIP](https://github.com/Daronely/Project-Outrun/releases/download/v2.3.0/Meridian-Offline.zip) · [English instructions](#english-quick-start) · [راهنمای فارسی](README.fa.md)
 
-[دانلود لانچر Meridian.exe • ۲٫۷ مگابایت](https://raw.githubusercontent.com/Daronely/Project-Outrun/c49b0e6df3541a11070a28f5039b681cbcb2e538/Meridian.exe) · [بستهٔ کامل آفلاین • ۳۵٫۷ مگابایت](https://raw.githubusercontent.com/Daronely/Project-Outrun/c49b0e6df3541a11070a28f5039b681cbcb2e538/Meridian-Offline.zip)
+**اول I را بزن تا موتور روشن شود.** برای دوربین کابین V را بزن و برای نگاه به عقب C را نگه دار.
 
-**اگر قبلاً بازی را نصب کرده‌ای، برای دیدن آیکون، Play و Settings یک‌بار لانچر جدید را بگیر.** لانچر ۲٫۱ فقط خود بازی را به‌روز می‌کند. مسیر رکوردها تغییر نکرده است.
+![شهر و ترافیک](Launcher/preview.png)
 
-## نصب و شروع
+## نصب و به‌روزرسانی
 
-۱. روی ویندوز ۱۰ یا ۱۱ با درایور سازگار با OpenGL 3.3 یکی از دو فایل بالا را بگیر. به نصب موتور بازی یا دسترسی مدیر نیاز نداری. نسخهٔ ویندوز امضای دیجیتال ندارد.
+روی ویندوز ۱۰ یا ۱۱ با درایور سازگار با OpenGL 3.3 یکی از دو فایل بالا را بگیر. لانچر را در پوشه‌ای نگه دار که بتوانی در آن فایل ذخیره کنی. برای نصب آفلاین، Extract All را بزن و پوشهٔ payload را کنار Meridian.exe نگه دار. فایل‌ها امضای دیجیتال ندارند.
 
-۲. لانچر را در پوشه‌ای ثابت اجرا کن. اولین نصب آنلاین حدود ۳۴٫۶ مگابایت دریافت می‌کند. برای نصب آفلاین از Extract All استفاده کن و پوشهٔ `payload` را کنار `Meridian.exe` نگه دار.
+**اگر لانچر ۲٫۲ داری، پاک کردن بازی لازم نیست.** نسخهٔ قدیمی فقط بازی را ارتقا می‌دهد. برای دریافت قابلیت به‌روزرسانی خود لانچر، یک بار آن را ببند و Meridian.exe جدید را جایگزین کن. وقتی بازی جدید از لانچر قدیمی باز شده باشد در منوی M می‌توانی با F5 صفحهٔ دانلود مستقیم را باز کنی.
 
-۳. لانچر نسخه و سلامت فایل‌ها را بررسی می‌کند. اگر موتور قبلی سالم باشد، برای ارتقا از ۲٫۱ فقط حدود ۶۵۷ کیلوبایت داده می‌گیرد. بعد از نصب، هنگام قطع اینترنت از نسخهٔ سالم محلی استفاده می‌کند. وقتی Ready را دیدی، Play را بزن.
+از نسخهٔ ۲٫۳ به بعد، در صورت انتشار لانچر جدید، Yes را بزن تا فایل دریافت و بررسی شود، لانچر بسته شود و نسخهٔ جدید در همان مسیر باز شود. No ارتقا را تا اجرای بعدی عقب می‌اندازد. تنظیمات و رکوردت جدا ذخیره می‌شوند. اگر موتور قبلی سالم باشد، ارتقای داده‌های بازی از ۲٫۲ حدود ۶۸۵ کیلوبایت دانلود دارد. برای اولین نصب آنلاین حدود ۳۴٫۶ مگابایت دریافت می‌شود. وقتی Ready را دیدی، Play را بزن.
 
-![لانچر مرایدین](Launcher/launcher.png)
+![لانچر متناسب با صفحه‌نمایش](Launcher/launcher.png)
 
 ## تنظیمات پیش از ورود
 
@@ -26,6 +26,18 @@
 
 ![تنظیمات پیش از اجرا](Launcher/settings.png)
 
+## شهر و ۲۰ مدل خودرو
+
+ماشین‌های ترافیک از ۲۰ طرح مجزا ساخته می‌شوند. برای هر مدل ابعاد، نمای جانبی، خط سقف، محل محور و جزئیات بدنه جدا تعریف شده است. این خودروها در خیابان حرکت می‌کنند و برای انتخاب به‌عنوان خودروی بازیکن در دسترس نیستند.
+
+![بیست مدل ترافیک](Launcher/traffic.png)
+
+در M ← Settings ← Traffic تعداد خودروهای فعال نزدیک بازیکن را انتخاب کن. Off خاموش، Light بیست، Medium چهل و High شصت خودرو دارد. سطح پیش‌فرض Medium است. خودروها بین خیابان‌های اطراف پخش می‌شوند و با جابه‌جایی بازیکن دوباره در مسیرهای دور قرار می‌گیرند. در مرز شهر ممکن است تعداد کمتری ببینی.
+
+در شبکهٔ شهری، خودروها فاصله می‌گیرند و برای چراغ قرمز یا مانع جلوی خود ترمز می‌کنند. حرکت آن‌ها در هر خیابان مستقیم است. پیچیدن در تقاطع و سبقت هنوز پیاده نشده‌اند. ترافیک در پیست تمرین و چالش زمان‌دار غیرفعال است. از منو Free drive را بزن تا به رانندگی آزاد برگردی.
+
+اگر با سرعت بالای ۱۰۵ کیلومتر بر ساعت از فاصلهٔ کمتر از ۱۰۰ متری گشت رد شوی، چراغ هشدار و پیام فعال می‌شود. گشت در امتداد همان خیابان می‌تواند سرعت بگیرد. تعقیب چندخیابانی، دستگیری و جریمه در این نسخه وجود ندارند.
+
 ## رانندگی
 
 | کلید | عملکرد |
@@ -36,23 +48,37 @@
 | M یا Esc | منوی توقف، تنظیمات، تغییر کلیدها و خروج |
 | G | جابه‌جایی بین گیربکس خودکار و دستی |
 | Shift / Ctrl / Alt | دندهٔ بالاتر، دندهٔ پایین‌تر، کلاچ |
-| L / I | چراغ‌ها و صدای اختیاری موتور |
-| C / ماوس / B | تغییر دوربین، نگاه آزاد، نگاه به عقب |
-| R / T | بازیابی خودرو و تغییر کنترل کشش |
+| L / I | چراغ‌ها و استارت یا خاموش کردن موتور |
+| V / ماوس / C | تغییر دوربین، نگاه آزاد، نگاه به عقب |
+| R / T | بازگشت به آخرین محل امن و تغییر کنترل کشش |
 | F1 / F2 / F3 | اطلاعات فیزیک، نمایش نیروها و انتخاب مقصد |
 | Enter | شروع یا تکرار مسیر ۱۷ دروازه‌ای |
 
-در دستهٔ ایکس‌باکس از تریگرها برای گاز و ترمز، آنالوگ چپ برای فرمان و راست برای دوربین استفاده کن. A ترمز دستی، B بازیابی، Y دوربین و X کلاچ است. دکمه‌های شانه‌ای دنده را تغییر می‌دهند. جهت بالا گیربکس، چپ چراغ‌ها، راست سفر سریع و پایین کنترل کشش است. Start منو را باز می‌کند.
+در دستهٔ ایکس‌باکس از تریگرها برای گاز و ترمز، آنالوگ چپ برای فرمان و راست برای دوربین استفاده کن. A ترمز دستی، B بازیابی، Y دوربین و X کلاچ است. دکمه‌های شانه‌ای دنده را تغییر می‌دهند. جهت بالا گیربکس، چپ چراغ‌ها، راست سفر سریع و پایین کنترل کشش است. View موتور را روشن می‌کند و Start منو را باز می‌کند. فشار آنالوگ راست برای نگاه به عقب است.
 
-**اگر سرعت نزدیک ۱۰۷ می‌ماند** به نشانگر MT و شمارهٔ دنده نگاه کن. در دندهٔ دوم نزدیک ۷۰۰۰ دور به محدودکننده می‌رسی. با دیدن SHIFT UP دنده را بالا ببر یا با G به AT برگرد. سقف عمومی ۱۰۷ در بازی پیدا نشد. در حالت دستی برای دنده‌عقب در توقف کامل با Ctrl از یک به خلاص و سپس عقب برو. بین تعویض‌ها کمی مکث کن.
+### دندهٔ دستی با کلاچ
 
-در **Settings** بازی می‌توانی صدای رانندگی و موسیقی منو را جدا تنظیم کنی. ماشین از ابتدا آمادهٔ حرکت است و صدای موتور به‌صورت پیش‌فرض خاموش است. شدت و زیر و بمی صدای لغزش با سرعت و سر خوردن لاستیک‌ها تغییر می‌کند. دوربین تعقیبی با جهت بدنه و لغزش حرکت می‌کند. برای دید بازتر از داخل کابین، Cabin FOV را بالا ببر. تنظیمات کمک‌راننده شامل کنترل کشش، ضدقفل، فرمان کمکی، اصلاح لغزش و کلاچ خودکار است.
+۱. در توقف G را بزن یا از Settings گزینهٔ Gearbox را روی Manual بگذار. Auto clutch به‌طور پیش‌فرض خاموش است. ماشین در توقف وارد خلاص یا N می‌شود.
+
+۲. با I استارت بزن. برای استارت در دنده، Alt را نگه دار. موتور درجا حدود ۸۵۰ دور کار می‌کند.
+
+۳. Alt را نگه دار، Shift را بزن، کمی گاز بده و کلاچ را رها کن. برای دندهٔ پایین‌تر از Alt و Ctrl استفاده کن. موقع توقف کامل کلاچ بگیر تا موتور خاموش نشود. برای دنده‌عقب در توقف از N با کلاچ Ctrl را بزن و با W گاز بده.
+
+۴. در حالت دستی دنده خودبه‌خود عوض نمی‌شود. نزدیک ۱۰۷ کیلومتر بر ساعت در دندهٔ دوم، هنگام نمایش SHIFT UP دنده را بالا ببر. اگر کلاچ خودکار می‌خواهی Auto clutch را روشن کن. G تو را به گیربکس خودکار برمی‌گرداند.
+
+### هندلینگ، کابین و صدا
+
+در Settings گزینهٔ Driving را روی Simulation برای رفتار اصلی یا Arcade برای کمک بیشتر در کنترل لغزش و چرخش بگذار. اگر خودرو واژگون شد و سرعت زیر ۱۸ بود، A یا D را نگه دار تا نیروی چرخشی کمک کند. وقتی ماشین روی چرخ‌هاست این کمک فعال نمی‌شود. R هم ماشین را به آخرین محل امن می‌برد.
+
+در کابین، فرمان و دست‌ها حرکت می‌کنند و نمایشگر سرعت، دنده و دور موتور را می‌بینی. زاویهٔ دید را با Cabin FOV تنظیم کن. صدای موتور به وضعیت استارت وابسته است. صدای لغزش سریع‌تر قطع می‌شود و در دریفت طولانی شدت آن پایین می‌آید. Driving audio و Music صدای رانندگی و موسیقی منو را جدا تنظیم می‌کنند.
+
+![کابین با موتور روشن](Launcher/cockpit.png)
 
 در **Controls** یک عمل را انتخاب و کلید تازه را فشار بده. Esc تغییر را لغو می‌کند. اگر قبلاً کلیدها را شخصی‌سازی کرده‌ای، برای چیدمان جدید Defaults را بزن. این کار چیدمان شخصی را بازنشانی می‌کند.
 
 در حالت HIGH سایهٔ بدنه در نمای کابین حفظ می‌شود و مرزهای چهار ناحیهٔ سایه نرم‌ترند. در حالت LOW سایهٔ خورشید و ضدپلگی غیرفعال می‌شوند. تغییر زاویه یا فاصله هنوز می‌تواند جزئیات سایه‌های دور را تغییر دهد.
 
-![نمای بازی](Launcher/preview.png)
+
 
 ## فایل‌ها و رفع اشکال
 
@@ -62,15 +88,15 @@
 
 ## English quick start
 
-Download the new launcher once for its icon, Play button and settings. Existing launchers update the game pack only. Extract the full ZIP for offline use and keep the payload folder beside Meridian.exe. Use Windows 10/11 x64 with OpenGL 3.3. The build is unsigned. Wait for verification, choose Settings, then Save & back and Play. Clicking Window size selects windowed mode. Fullscreen follows the desktop. Choose chase or cockpit and Smooth, Balanced or Sport follow.
+Download Meridian.exe once to replace the 2.2 launcher, or extract the full offline ZIP with its payload folder. No uninstall is needed. The 2.3 launcher scales to the primary screen and asks before updating itself. Yes downloads, verifies, replaces and restarts it. No defers the update. Select window size, display and camera in Settings, then choose Save & back and Play. Windows 10/11 x64 and OpenGL 3.3 are required. The executable is unsigned.
 
-Drive with WASD. Tap Space for a handbrake slide. Use M or Esc for the menu, G for transmission, Shift/Ctrl for gears, Alt for clutch, L for headlights and I for optional engine audio. C changes view, B looks back, R recovers, T toggles traction control. F1/F2 display diagnostics, F3 travels and Enter starts the circuit. At about 107 km/h in manual second gear, shift up or press G for automatic. In-game Settings controls menu music, driving sound, assists, graphics, camera and cockpit FOV. Custom keyboard layouts can be reset under Controls.
+Press I to start or stop the engine. Use WASD to drive, Space for handbrake, C for rear view, V for cockpit, L for lights and M or Esc for the menu. R recovers your car. When overturned below 18 km/h, hold A or D to roll upright. F1/F2 show diagnostics, F3 travels and Enter starts the circuit. On an Xbox layout use View for ignition, Start for pause, X for clutch and shoulders for gears.
+
+G selects manual or automatic. In manual, start in neutral, hold Alt, tap Shift, add throttle and release Alt. Use Ctrl to downshift with the clutch held. Depress the clutch at a stop to avoid stalling. Shift down from neutral for reverse. Auto clutch is optional. Driving offers Simulation and Arcade. Traffic offers Off or 20, 40 and 60 vehicles using 20 distinct designs. Traffic follows straight lanes on the city grid, yields and responds to signals. No turns or overtaking yet. Patrol cars react to speeding in the same corridor. Full pursuit and arrests remain future work.
 
 ## Verification and source
 
-The Windows 4.5.1 runtime and 2.2.0 pack passed 28 checks under Wine 10. The Linux automated driver completed 17 gates in 219.08 simulated seconds. Acceleration to 100 km/h took 5.51 s, braking to below 1 km/h took 38.94 m and the expressway check reached 217.04 km/h. These are simulation results. Native Windows performance, hardware audio and controller feel remain unverified.
+The Windows 4.5.1 runtime passed 49 checks in Wine 10. The Linux simulation completed 17 gates in 219.08 seconds. Acceleration to 100 km/h took 5.51 seconds. The expressway test reached 217.04 km/h. Native Windows performance, hardware audio and controller feel remain unverified.
 
 - [Godot game and tests](https://github.com/Daronely/Project-Outrun/tree/godot-2/Godot) · [Launcher build and publishing](Launcher/README.md)
 - [Design brief](agent.md) · [Legacy Unity](UNITY.md) · [نسخهٔ قدیمی یونیتی](UNITY.fa.md)
-
-This single-player prototype includes free driving and time trials. Traffic, police and progression remain future work.

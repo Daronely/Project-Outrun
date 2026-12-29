@@ -2,7 +2,7 @@
 
 A Go launcher for the 64-bit Godot game. Windows 10 or 11 supplies WinHTTP and the native UI. No external Go modules, administrator privileges or updater service are needed. The standalone v2.0.0 game does not call this launcher. Start Meridian.exe to opt in.
 
-## Version 2.2.0
+## Version 2.3.0
 
 Verification finishes before Play becomes available. The launcher waits for a click or Enter and keeps the update mutex until startup succeeds. Settings are saved in launcher.json beside active.txt. Window size selects windowed mode. Fullscreen and maximized follow the desktop. Only allow-listed display flags and camera arguments are passed to Godot. Arrow keys, Tab, Enter and Esc work alongside the mouse. Camera follow in the launcher overrides the in-game setting at the next launch.
 
@@ -36,11 +36,23 @@ python3 offline.py Meridian.exe /path/to/meridian-data Meridian-Offline.zip
 Use a separate checkout of the meridian-data branch. Keep stable.txt unchanged until both objects are available remotely and tested. Keep prior commits available. The updater does not follow GitHub release tags alone.
 
 1. Export a separate pack from the [Godot source](https://github.com/Daronely/Project-Outrun/tree/godot-2/Godot) with the matching standard Godot editor and Windows templates. Run `godot --headless --import` then `godot --headless --export-pack "Windows Desktop" /path/to/Meridian.pck` in the Godot directory.
-2. Run `python3 package.py 2.2.1 /path/to/windows_release_x86_64.exe /path/to/Meridian.pck /path/to/meridian-data` with a strictly increasing version. Supply the official unmodified Windows release template. The tool reuses unchanged gzip objects.
+2. Run `python3 package.py 2.3.1 /path/to/windows_release_x86_64.exe /path/to/Meridian.pck /path/to/meridian-data` with a strictly increasing version. Supply the official unmodified Windows release template. The tool reuses unchanged gzip objects.
 3. In the data checkout, commit only the new .gz objects and push meridian-data. Verify their hashes over HTTPS. Run the new engine with `--main-pack /path/to/Meridian.pck --headless --fixed-fps 100 -- test` and check a graphical launch.
 4. In that checkout use `printf '%s %s\n' "$(cat release.txt)" "$(git rev-parse HEAD)" > stable.txt`. Review the version, hashes and commit. Commit and push stable.txt to publish. Do not reuse a version number. Existing clients will fetch only changed objects.
-5. For a refreshed offline kit, copy stable.txt to Launcher/baseline.txt, rebuild and retest. Release the launcher itself manually if its code changes. Update the public download links and SHA256SUMS together.
+5. For a refreshed offline kit, copy stable.txt to Launcher/baseline.txt, rebuild and retest. Publish launcher changes through the independent channel below. Update the public download links and SHA256SUMS together.
+
+## Launcher updates
+
+Version 2.2 and earlier require a one-time manual replacement. Starting with 2.3 the launcher checks meridian-data/launcher.txt before the content check. Declining a newer build or missing the channel continues to the game. Accepting downloads a size-limited Windows executable from the pinned commit in this repository. A staged process waits for the old UI mutex, checks both file hashes, atomically replaces the executable and restarts it in place. If starting the process fails, it restores the prior bytes. Keep the launcher in a writable folder. This channel relies on HTTPS and repository permissions, with no independent signature.
+
+Increment launcherVersion in selfupdate.go, build and test. Publish Meridian.exe at the root of meridian-data, verify it by commit and then publish launcher.txt containing one line in the following format.
+
+```text
+launcher-1 VERSION FULL_GIT_COMMIT LOWERCASE_SHA256 BYTE_COUNT
+```
+
+The version must match the compiled binary. Never advance the channel before the referenced commit is readable. Confirm the upgrade using a separate test copy built with a lower version. Wine 10 upgraded a test build reporting 2.2.9 to 2.3.0 through this channel and preserved the display and camera settings.
 
 ## Verification
 
-Go tests cover strict version and path validation, first install, unchanged versions, independent engine and pack changes, stale versions, offline launch, partial or corrupt payloads, failed startup, repair and atomic state preservation. Version 2.2.0 passed Go tests and Windows amd64 vet. Wine 10 testing covered local payload installation, online download, Settings, Play and a 1280×720 graphical start. The Windows runtime passed 28 game checks. The test machine used software graphics and dummy audio. Native Windows hardware was unavailable.
+Go tests cover strict version and path validation, first install, unchanged versions, independent engine and pack changes, stale versions, offline launch, partial or corrupt payloads, failed startup, repair and atomic state preservation. Version 2.3.0 passed Go tests and Windows amd64 vet. Wine 10 testing covered local payload installation, online download, Settings, Play and a 1280×720 graphical start. The Windows runtime passed 49 game checks. The test machine used software graphics and dummy audio. Native Windows hardware was unavailable.

@@ -55,8 +55,20 @@ type state struct {
 	version string
 }
 
+func userMutex() (uintptr, uintptr, error) {
+	return addMutex.Call(0, 0, uintptr(unsafe.Pointer(str("Local\\Daronely.Meridian.Update.v1"))))
+}
+
 func main() {
 	runtime.LockOSThread()
+	self, err := os.Executable()
+	if err != nil {
+		notice(err.Error())
+		return
+	}
+	if updateMode(self) {
+		return
+	}
 	mutex, _, err := addMutex.Call(0, 1, uintptr(unsafe.Pointer(str("Local\\Daronely.Meridian.Update.v1"))))
 	if err == syscall.ERROR_ALREADY_EXISTS {
 		return
@@ -66,11 +78,6 @@ func main() {
 		return
 	}
 	dir, err := os.UserCacheDir()
-	if err != nil {
-		notice(err.Error())
-		return
-	}
-	self, err := os.Executable()
 	if err != nil {
 		notice(err.Error())
 		return
@@ -97,7 +104,13 @@ func main() {
 		opts := <-play
 		return opts.runGame(exe, pack)
 	}}
-	go func() { finished <- l.start() }()
+	go func() {
+		if offerUpgrade(hwnd, self, changes) {
+			finished <- nil
+			return
+		}
+		finished <- l.start()
+	}()
 	for {
 		var msg [8]uintptr
 		ptr := unsafe.Pointer(&msg[0])
