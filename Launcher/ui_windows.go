@@ -85,16 +85,16 @@ func windowProc(hwnd, msg, w, l uintptr) uintptr {
 	if msg == 0x201 {
 		x, y := int(l&65535)*100/scale, int(l>>16&65535)*100/scale
 		if editing {
-			if x >= 30 && x < 430 && y >= 70 && y < 320 && (y-70)%50 < 42 {
-				focus = (y - 70) / 50
+			if x >= 38 && x < 382 && y >= 108 && y < 398 && (y-108)%58 < 48 {
+				focus = (y - 108) / 58
 				action(hwnd, focus, 1)
 			}
-		} else if y >= 206 && y < 262 {
-			if x >= 30 && x < 218 {
+		} else if y >= 321 && y < 382 {
+			if x >= 38 && x < 215 {
 				focus = 0
 				action(hwnd, 0, 1)
 			}
-			if x >= 240 && x < 430 {
+			if x >= 229 && x < 385 {
 				focus = 1
 				action(hwnd, 1, 1)
 			}
@@ -143,58 +143,69 @@ func windowProc(hwnd, msg, w, l uintptr) uintptr {
 	const orange = 0x3569ff
 	const white = 0xfaffff
 	const muted = 0xc4b5a6
-	paintRect(dc, 0, 0, 810, 410, 0x201811)
+	paintRect(dc, 0, 0, 960, 495, 0x1d140d)
 	hero(dc)
-	paintRect(dc, 468, 0, 3, 400, orange)
-	paintRect(dc, 0, 0, 6, 400, orange)
-	paintText(dc, 27, 17, 31, 800, orange, "02")
-	paintText(dc, 79, 20, 25, 700, white, "M E R I D I A N")
-	paintText(dc, 353, 24, 16, 600, muted, "v"+launcherVersion)
+	for i := 0; i < 3; i++ {
+		for j := 0; j < 14; j++ {
+			paintRect(dc, int32(39+10*i+(13-j)/2), int32(36+j), 6, 1, orange)
+		}
+	}
+	paintText(dc, 86, 33, 16, 700, white, "O U T R U N    /    0 2")
+	paintText(dc, 826, 33, 16, 600, white, "V "+launcherVersion)
 	if editing {
-		labels := []string{"Display", "Window size", "Start view", "Camera follow", "Save & back"}
+		paintRect(dc, 0, 68, 401, 344, 0x1d140d)
+		paintText(dc, 39, 68, 25, 800, white, "DRIVING SETUP")
+		labels := []string{"Display", "Window size", "Start view", "Camera follow", "SAVE  &  BACK"}
 		values := []string{modes[prefs.Mode], sizes[prefs.Size], views[prefs.View], responses[prefs.Follow], ""}
 		for i, t := range labels {
-			y := 70 + i*50
-			paintRect(dc, 30, int32(y), 400, 42, 0x382c22)
+			y := 108 + i*58
+			bg := uintptr(0x30251b)
 			if focus == i {
-				paintRect(dc, 30, int32(y), 5, 42, orange)
+				bg = 0x49382a
 			}
-			paintText(dc, 46, uintptr(y+10), 18, 600, white, t)
-			paintText(dc, 280, uintptr(y+10), 18, 600, orange, values[i])
+			paintRect(dc, 38, int32(y), 344, 48, bg)
+			if focus == i {
+				paintRect(dc, 38, int32(y), 4, 48, orange)
+			}
+			paintText(dc, 56, uintptr(y+13), 18, 600, white, t)
+			paintText(dc, 249, uintptr(y+13), 18, 600, orange, values[i])
 		}
-		paintText(dc, 29, 326, 15, 400, muted, "Click to cycle   /   Arrow keys to adjust   /   Esc to save")
+		paintText(dc, 38, 434, 15, 400, muted, "Click to cycle     /     Arrow keys to adjust     /     Esc to save")
 		return 0
 	}
-	paintText(dc, 29, 69, 20, 500, white, current.title)
+	paintText(dc, 34, 93, 66, 900, white, "MERIDIAN")
+	paintText(dc, 39, 163, 17, 700, orange, "C I T Y    P U R S U I T")
+	paintText(dc, 39, 223, 19, 600, white, current.title)
 	pct := current.percent
 	if pct >= 0 {
-		paintText(dc, 380, 68, 21, 700, orange, strconv.Itoa(pct)+"%")
+		paintText(dc, 296, 224, 16, 600, muted, strconv.Itoa(pct)+"%")
 	}
-	for i := 0; i < 40; i++ {
-		col := uintptr(0x50463a)
-		if i*100 < pct*40 {
-			col = orange
-		}
-		paintRect(dc, int32(30+i*10), 103, 8, 7, col)
+	paintRect(dc, 39, 254, 300, 3, 0x403629)
+	if pct > 0 {
+		paintRect(dc, 39, 254, int32(pct*3), 3, orange)
 	}
 	mode := modes[prefs.Mode]
 	if prefs.Mode == 0 {
-		mode += " " + sizes[prefs.Size]
+		mode = sizes[prefs.Size]
 	}
-	paintText(dc, 29, 126, 14, 700, orange, "DRIVER PROFILE")
-	paintText(dc, 29, 152, 18, 500, muted, mode+"    /    "+views[prefs.View]+"    /    "+responses[prefs.Follow])
-	bg := uintptr(0x382c22)
-	label := "PLEASE WAIT"
+	paintText(dc, 39, 273, 16, 400, muted, mode+"   /   "+views[prefs.View]+"   /   "+responses[prefs.Follow])
+	bg := uintptr(0x403629)
+	label := "WAIT"
 	if ready {
 		bg = orange
 		label = "PLAY"
 	}
-	paintRect(dc, 30, 206, 188, 56, bg)
-	paintRect(dc, 240, 206, 190, 56, 0x382c22)
-	paintRect(dc, int32(30+210*focus), 267, 188, 3, white)
-	paintText(dc, 68, 222, 21, 700, white, label)
-	paintText(dc, 280, 222, 21, 700, white, "SETTINGS")
-	paintText(dc, 29, 316, 16, 400, muted, "I   Ignition      V   View      C   Rear      M   Menu")
+	paintRect(dc, 38, 321, 177, 61, bg)
+	paintRect(dc, 229, 321, 156, 61, 0x382c22)
+	if focus == 0 {
+		paintRect(dc, 38, 388, 177, 2, white)
+	} else {
+		paintRect(dc, 229, 388, 156, 2, white)
+	}
+	paintText(dc, 92, 336, 26, 800, white, label)
+	paintText(dc, 261, 340, 19, 700, white, "SETTINGS")
+	paintText(dc, 38, 434, 16, 500, muted, "I    Ignition       V    Camera       N    Map       M    Menu")
+	paintText(dc, 712, 434, 15, 600, muted, "01    /    MERIDIAN    GT")
 	return 0
 }
 
@@ -202,10 +213,10 @@ func openWindow() uintptr {
 	width, _, _ := metrics.Call(0)
 	height, _, _ := metrics.Call(1)
 	prepareHero()
-	scale = min(int(width)*76/788, int(height)*73/364, 270)
+	scale = min(int(width)*79/944, int(height)*76/480, 270)
 	scale = max(60, scale)
 	style := uintptr(0x10ca0000)
-	frame := rect{0, 0, int32(788 * scale / 100), int32(364 * scale / 100)}
+	frame := rect{0, 0, int32(944 * scale / 100), int32(480 * scale / 100)}
 	user.NewProc("AdjustWindowRect").Call(uintptr(unsafe.Pointer(&frame)), style, 0)
 	w, hgt := uintptr(frame.right-frame.x), uintptr(frame.bottom-frame.y)
 	mod, _, _ := kernel.NewProc("GetModuleHandleW").Call(0)
