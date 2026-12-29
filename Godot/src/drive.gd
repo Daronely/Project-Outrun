@@ -1,6 +1,6 @@
 extends Node3D
-const BIND={"Throttle":KEY_W,"Brake":KEY_S,"Left":KEY_A,"Right":KEY_D,"Handbrake":KEY_SPACE,"Gear up":KEY_SHIFT,"Gear down":KEY_CTRL,"Clutch":KEY_ALT,"Transmission":KEY_M,"View":KEY_C,"Look back":KEY_B,"Recover":KEY_R,"Traction":KEY_T,"Telemetry":KEY_F1,"Physics":KEY_F2,"Travel":KEY_F3,"Circuit":KEY_ENTER,"Pause":KEY_ESCAPE}
-const PAD={"Handbrake":JOY_BUTTON_A,"Gear up":JOY_BUTTON_RIGHT_SHOULDER,"Gear down":JOY_BUTTON_LEFT_SHOULDER,"Clutch":JOY_BUTTON_X,"Transmission":JOY_BUTTON_DPAD_UP,"View":JOY_BUTTON_Y,"Look back":JOY_BUTTON_RIGHT_STICK,"Recover":JOY_BUTTON_B,"Traction":JOY_BUTTON_DPAD_DOWN,"Telemetry":JOY_BUTTON_BACK,"Travel":JOY_BUTTON_DPAD_RIGHT,"Circuit":JOY_BUTTON_LEFT_STICK,"Pause":JOY_BUTTON_START}
+const BIND={"Throttle":KEY_W,"Brake":KEY_S,"Left":KEY_A,"Right":KEY_D,"Handbrake":KEY_SPACE,"Gear up":KEY_SHIFT,"Gear down":KEY_CTRL,"Clutch":KEY_ALT,"Transmission":KEY_G,"Lights":KEY_L,"Motor audio":KEY_I,"View":KEY_C,"Look back":KEY_B,"Recover":KEY_R,"Traction":KEY_T,"Telemetry":KEY_F1,"Physics":KEY_F2,"Travel":KEY_F3,"Circuit":KEY_ENTER,"Pause":KEY_M}
+const PAD={"Lights":JOY_BUTTON_DPAD_LEFT,"Handbrake":JOY_BUTTON_A,"Gear up":JOY_BUTTON_RIGHT_SHOULDER,"Gear down":JOY_BUTTON_LEFT_SHOULDER,"Clutch":JOY_BUTTON_X,"Transmission":JOY_BUTTON_DPAD_UP,"View":JOY_BUTTON_Y,"Look back":JOY_BUTTON_RIGHT_STICK,"Recover":JOY_BUTTON_B,"Traction":JOY_BUTTON_DPAD_DOWN,"Telemetry":JOY_BUTTON_BACK,"Travel":JOY_BUTTON_DPAD_RIGHT,"Circuit":JOY_BUTTON_LEFT_STICK,"Pause":JOY_BUTTON_START}
 var city=preload("res://src/city.gd").new()
 var car=preload("res://src/car.gd").new()
 var rig=preload("res://src/camera.gd").new()
@@ -32,14 +32,33 @@ func _ready():
 	get_tree().auto_accept_quit=false
 	car.process_mode=Node.PROCESS_MODE_PAUSABLE
 	Engine.max_fps=144
-	cfg.load("user://meridian.cfg")
+	sim="test" in args or "smoke" in args or "lap" in args
+	if not sim:cfg.load("user://meridian.cfg")
 	for k in keys:keys[k]=cfg.get_value("keys",k,keys[k])
+	if not cfg.has_section_key("config","layout"):
+		if keys.Transmission==KEY_M and keys.Pause==KEY_ESCAPE and KEY_G not in keys.values():
+			keys.Pause=KEY_M
+			keys.Transmission=KEY_G
+		for action in ["Lights","Motor audio"]:
+			var used=keys.values()
+			used.erase(keys[action])
+			var fallback=KEY_A
+			while keys[action] in used:
+				keys[action]=fallback
+				fallback+=1
+		cfg.set_value("config","layout",2)
 	record=cfg.get_value("race","best",0.)
 	car.tcs=cfg.get_value("assist","tcs",true)
 	car.abs_on=cfg.get_value("assist","abs",true)
 	car.counter=cfg.get_value("assist","counter",false)
 	car.steering_assist=cfg.get_value("assist","steer",true)
 	car.box.auto_clutch=cfg.get_value("assist","clutch",true)
+	audio.music_level=cfg.get_value("config","music",.6)
+	audio.engine_on=cfg.get_value("config","motor",false)
+	rig.response=clampi(cfg.get_value("config","response",1),0,2)
+	for arg in args:
+		if arg in ["follow=0","follow=1","follow=2"]:rig.response=int(arg.right(1))
+		if arg=="view=cabin":rig.inside=true
 	audio.volume=cfg.get_value("config","volume",.72)
 	rig.cockpit_fov=cfg.get_value("config","fov",74.)
 	city.quality=cfg.get_value("config","quality",1)
@@ -65,8 +84,14 @@ func _ready():
 	light.light_color=Color("fff0d6")
 	light.light_energy=.65
 	light.directional_shadow_max_distance=136
-	light.shadow_bias=.046
-	light.shadow_normal_bias=1.18
+	light.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	light.directional_shadow_blend_splits=true
+	light.directional_shadow_split_1=.115
+	light.directional_shadow_split_2=.29
+	light.directional_shadow_split_3=.58
+	light.directional_shadow_pancake_size=120
+	light.shadow_bias=.035
+	light.shadow_normal_bias=.85
 	add_child(light)
 	add_child(city)
 	add_child(car)
@@ -91,16 +116,14 @@ func _ready():
 		gate.add_child(bar)
 	quality()
 	travel(0)
-	tip="ENTER   Start time trial      F3   Fast travel      ESC   Controls"
+	tip="M   Menu      G   Gearbox      L   Lights      ENTER   Circuit      F3   Travel"
 	fade=7.
 	if "cockpit" in args:rig.inside=true
 	if "race" in args:start_race()
 	if "pause" in args:menu(1)
 	if "lap" in args:
-		sim=true
 		add_child(preload("res://src/lap.gd").new())
 	if "test" in args or "smoke" in args:
-		sim=true
 		add_child(preload("res://src/tests.gd").new())
 
 func quality():
@@ -110,6 +133,9 @@ func quality():
 
 func save():
 	for k in keys: cfg.set_value("keys",k,keys[k])
+	cfg.set_value("config","motor",audio.engine_on)
+	cfg.set_value("config","music",audio.music_level)
+	cfg.set_value("config","response",rig.response)
 	cfg.set_value("race","best",record)
 	cfg.set_value("config","volume",audio.volume)
 	cfg.set_value("config","quality",city.quality)
@@ -121,6 +147,8 @@ func save():
 
 func menu(n):
 	page=n
+	hud.option_rects.clear()
+	hud.queue_redraw()
 	selected=0
 	get_tree().paused=n>0
 	Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if page else Input.MOUSE_MODE_CAPTURED
@@ -191,7 +219,7 @@ func entries():
 	match page:
 		1:return ["Resume","Start / restart circuit","Free drive","Fast travel","Settings","Controls","Quit"]
 		2:return city.SITES.map(func(s):return s[0])
-		3:return ["Traction control     "+toggle(car.tcs),"Anti-lock brakes     "+toggle(car.abs_on),"Countersteer     "+toggle(car.counter),"Speed steering     "+toggle(car.steering_assist),"Auto clutch     "+toggle(car.box.auto_clutch),"Graphics     "+("HIGH" if city.quality else "LOW"),"Engine mix     %d%%"%roundi(audio.volume*100),"Cabin FOV     %d"%rig.cockpit_fov,"Fullscreen     "+toggle(DisplayServer.window_get_mode()==3),"Back"]
+		3:return ["Traction control     "+toggle(car.tcs),"Anti-lock brakes     "+toggle(car.abs_on),"Countersteer     "+toggle(car.counter),"Speed steering     "+toggle(car.steering_assist),"Auto clutch     "+toggle(car.box.auto_clutch),"Graphics     "+("HIGH" if city.quality else "LOW"),"Driving audio     %d%%"%roundi(audio.volume*100),"Cabin FOV     %d"%rig.cockpit_fov,"Fullscreen     "+toggle(DisplayServer.window_get_mode()==3),"Music     %d%%"%roundi(audio.music_level*100),"Camera     "+rig.MODES[rig.response],"Back"]
 		4:return keys.keys()+["Defaults","Back"]
 	return []
 
@@ -220,7 +248,9 @@ func choose(i):
 				6:audio.volume=fmod(round(audio.volume*5)+1,6)/5.
 				7:rig.cockpit_fov=rig.cockpit_fov+4 if rig.cockpit_fov<94 else 58
 				8:DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode()==3 else DisplayServer.WINDOW_MODE_FULLSCREEN)
-				9:menu(1)
+				9:audio.music_level=fmod(round(audio.music_level*5)+1,6)/5.
+				10:rig.response=(rig.response+1)%3
+				11:menu(1)
 			save()
 		4:
 			if i==keys.size():keys=BIND.duplicate()
@@ -229,8 +259,11 @@ func choose(i):
 
 func _input(e):
 	if sim:return
+	handle_input(e)
+
+func handle_input(e):
 	if e is InputEventMouseMotion:
-		if not page:rig.turn(e.relative*.0021)
+		if not page:rig.turn(e.relative.limit_length(110)*.00155)
 		else:hud.mouse(e.position,false)
 		return
 	if page and e is InputEventMouseButton and e.pressed and e.button_index==1 and not binding:
@@ -268,7 +301,17 @@ func _input(e):
 		"Telemetry":stats=not stats
 		"Physics":debug=not debug
 		"Traction":car.tcs=not car.tcs;save()
-		"Transmission":car.box.manual=not car.box.manual
+		"Lights":car.shell.set_lights(not car.shell.lit)
+		"Motor audio":
+			audio.engine_on=not audio.engine_on
+			tip="Motor sound   "+toggle(audio.engine_on)
+			fade=2.
+			save()
+		"Transmission":
+			car.box.manual=not car.box.manual
+			car.box.hold=0.
+			tip="Manual    /    Shift +    Ctrl -" if car.box.manual else "Automatic"
+			fade=2.
 		"Gear up","Gear down":
 			if car.box.manual:car.box.select(car.box.gear+(1 if k=="Gear up" else -1),car.speed)
 		"Circuit":start_race()
@@ -280,7 +323,7 @@ func _process(dt):
 		city.stream(car.position)
 		fade=maxf(0,fade-dt)
 	audio.mix(car,page>0,dt)
-	if not sim or frame%25==0 or page:hud.queue_redraw()
+	if (not sim and not page) or frame%6==0:hud.queue_redraw()
 	if OS.has_feature("editor") and "capture" in args and frame==4:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("/tmp/show.png")
@@ -296,7 +339,10 @@ func quit_clean(code=0):
 	if quitting:return
 	quitting=true
 	for sound in audio.get_children():
+		sound.stream_paused=false
 		sound.stop()
 		sound.stream=null
+	# Fixed-FPS tests can finish before the audio thread drains pending voices.
+	if sim:OS.delay_msec(180)
 	await get_tree().create_timer(.12,true,false,true).timeout
 	get_tree().quit(code)

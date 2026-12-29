@@ -3,21 +3,30 @@ Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
 Road graph 817/817 nodes, 968 links
 PASS connected graph  817
 PASS stationary suspension  (3.0, 0.50969, 74.0)
-PASS acceleration in city  48.1744926452637
-PASS cockpit  
+PASS M opens menu and starts music
+PASS resume with motor audio off
+PASS optional motor audio
+PASS headlights
+PASS G selects manual
+PASS automatic selects first at rest
+PASS steering alone does not swing camera
+PASS acceleration in city  48.175138092041
+PASS cockpit
+PASS cockpit keeps exterior shadows
 PASS timing gate  0.53
 PASS 0 to 100 km/h seconds  5.51
 PASS emergency braking metres  38.9449462890625
 PASS reverse  -8.38746070861816
-PASS steering reversals  (-1440.447, 0.511021, 1301.229)
-PASS handbrake turn  -1.74993205070496
-PASS regained road contact  
+PASS steering reversals  (-1440.435, 0.507474, 1301.214)
+PASS handbrake turn  -1.75023925304413
+PASS rear lock
+PASS regained road contact
 PASS uneven lane body height  0.65767353773117
 PASS jump and landing, seconds in air  1.88
-PASS reduced grip  
+PASS reduced grip
 PASS hill crest  22.5554332733154
 PASS expressway km/h  217.035200500488
-PASS manual upshift  
+PASS manual upshift
 PASS continuous city crossing  (3.0, 0.504285, -762.6962)
-PASS recovery  
+PASS recovery
 Failures: 0

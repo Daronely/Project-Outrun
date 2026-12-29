@@ -16,6 +16,7 @@ var rack:=0.
 var gas:=0.
 var brake:=0.
 var hand:=false
+var rear_lock:=0.
 var pedal:=false
 var wheel_speed:=[0.,0.,0.,0.]
 var spin:=[0.,0.,0.,0.]
@@ -77,6 +78,9 @@ func spawn(pos:Vector3,yaw:float):
 	loads.fill(0.)
 	steer=0
 	rack=0
+	hand=false
+	rear_lock=0.
+	pedal=false
 	gas=0
 	brake=0
 	var old=box
@@ -121,6 +125,8 @@ func _physics_process(dt):
 		var compression_rate=-velocity.dot(h.normal)
 		travel[i]=compression
 		loads[i]=clampf(SPRING*compression+(4350 if compression_rate<0 else 3450)*compression_rate+maxf(0,compression-.225)*125000,0,31000)
+	# Retain a positive rear lock and restore lateral grip progressively.
+	rear_lock=move_toward(rear_lock,1. if hand else 0.,dt*(14. if hand else 5.))
 	var drive=box.step(dt,speed,(wheel_speed[2]+wheel_speed[3])*.5,gas,brake,pedal)
 	var diff=clampf((wheel_speed[2]-wheel_speed[3])*25.,-absf(drive)*.32,absf(drive)*.32)
 	squeal=0
@@ -156,7 +162,7 @@ func _physics_process(dt):
 		var limit=grip*(.80 if absf(slip[i])>.28 else 1.)
 		fx=clampf(fx,-limit,limit)
 		var lat_limit=grip*(1.065 if rear else 1.)*sqrt(maxf(.06,1.-pow(fx/maxf(grip,1.),2)*.94))
-		if hand and rear: lat_limit*=.22
+		if rear: lat_limit*=lerpf(1.,.22,rear_lock)
 		var a=absf(angle[i])
 		var fy=-lat_limit*tanh(angle[i]*7.6)*(1.-.24*smoothstep(.22,.82,a))
 		fy=clampf(fy,-absf(side)*mass*.18/dt,absf(side)*mass*.18/dt)

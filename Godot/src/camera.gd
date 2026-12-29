@@ -1,4 +1,8 @@
 extends Camera3D
+const MODES=["Smooth","Balanced","Sport"]
+var response=1
+var sway=0.
+var roll=0.
 var car
 var inside=false
 var orbit=0.
@@ -29,6 +33,8 @@ func reset():
 	orbit=0
 	pitch=0
 	head=Vector3.ZERO
+	sway=0.
+	roll=0.
 
 func follow(dt,behind):
 	var stick=Vector2(Input.get_joy_axis(0,JOY_AXIS_RIGHT_X),Input.get_joy_axis(0,JOY_AXIS_RIGHT_Y))
@@ -53,21 +59,29 @@ func follow(dt,behind):
 		fov=cockpit_fov
 		return
 	var f=-t.basis.z
-	f=f.lerp(car.linear_velocity.normalized(),.38*smoothstep(4,17,car.speed))
-	var goal=atan2(-f.x,-f.z)
-	yaw=goal if cut else lerp_angle(yaw,goal,1-exp(-6.5*dt))
+	# Use chassis heading and bounded road-relative slip, never keyboard steer.
+	var facing=atan2(-f.x,-f.z) if f.length_squared()-f.y*f.y>.04 else yaw
+	var velocity=car.linear_velocity
+	var slip=wrapf(atan2(-velocity.x,-velocity.z)-facing,-PI,PI)
+	var goal=facing+clampf(slip,-.48,.48)*.26*smoothstep(4,17,car.speed)
+	var rate= [4.5,6.0,8.5][response]
+	var error=wrapf(goal-yaw,-PI,PI)
+	yaw=goal if cut else yaw+clampf(error*(1-exp(-rate*dt)),-2.8*dt,2.8*dt)
+	sway=lerpf(sway,clampf(-a.x*.019,-.2,.2),1-exp(-5*dt))
+	roll=lerpf(roll,clampf(t.basis.x.y*.22,-.027,.027),1-exp(-4*dt))
 	var rot=Basis(Vector3.UP,yaw+orbit+(PI if behind else 0.))*Basis(Vector3.RIGHT,pitch)
 	var anchor=u+Vector3.UP*.54
 	var target=6.05+k*1.52-a.z*.034
 	ray.from=anchor
-	ray.to=anchor+rot*Vector3(-a.x*.035,1.37,target+.42)
+	ray.to=anchor+rot*Vector3(sway,1.37,target+.42)
 	var obstacle=get_world_3d().direct_space_state.intersect_ray(ray)
 	if obstacle:
 		target=minf(target,maxf(.53,anchor.distance_to(obstacle.position)-.46))
 	dist=target if cut or target<dist else lerpf(dist,target,1-exp(-4.2*dt))
-	var pos=anchor+rot*Vector3(-a.x*.035,1.64*minf(1,dist/4.),dist)+Vector3.UP*jolt
+	var pos=anchor+rot*Vector3(sway,1.64*minf(1,dist/4.),dist)+Vector3.UP*jolt
 	global_position=pos if cut or obstacle else global_position.lerp(pos,1-exp(-23*dt))
-	var aim=anchor+rot*Vector3(car.steer*.46,.03,-2.38)
+	var aim=anchor+rot*Vector3(0,.03,-2.38)
 	look_at(aim)
+	rotate_object_local(Vector3.BACK,roll)
 	fov=lerpf(62,78,k)
 	cut=false

@@ -5,6 +5,16 @@ var metal=Color("949fa5")
 var rubber=Color("101217")
 var rims=[]
 var lamps=[]
+var lit=false
+var lens=StandardMaterial3D.new()
+
+func set_lights(enabled):
+	lit=enabled
+	lens.emission_enabled=lit
+	lens.emission=Color("dfedff")
+	lens.emission_energy_multiplier=3.
+	for lamp in lamps:lamp.visible=lit
+
 var roof=[]
 var steer
 var materials={}
@@ -17,7 +27,10 @@ func material(color:Color):
 		var m=StandardMaterial3D.new()
 		m.albedo_color=color
 		m.roughness=.29 if color==paint else .62
-		m.metallic=.16 if color==paint else .06
+		m.metallic=.34 if color==paint else .06
+		if color==paint:
+			m.clearcoat_enabled=true
+			m.clearcoat=.62
 		m.cull_mode=BaseMaterial3D.CULL_DISABLED
 		materials[color]=m
 	return materials[color]
@@ -92,7 +105,24 @@ func _ready():
 		cube(self,Vector3(s*.744,.59,1.021),Vector3(.087,.074,1.04),paint).rotation.x=.48
 		cube(self,Vector3(s*.752,.59,.51),Vector3(.045,.5,.085),black)
 		cube(self,Vector3(s*.96,.432,-.64),Vector3(.22,.102,.136),black)
-		cube(self,Vector3(s*.622,.113,-2.246),Vector3(.334,.06,.053),Color("fffcef"))
+		# Recessed twin blades, shoulder trim and rear deck lip.
+		cube(self,Vector3(s*.588,.084,-2.253),Vector3(.408,.10,.045),black)
+		lens.albedo_color=Color("9fb3c4")
+		for height in [.068,.107]:
+			cube(self,Vector3(s*.59,height,-2.28),Vector3(.342,.017,.016),metal).material_override=lens
+		var beam=SpotLight3D.new()
+		add_child(beam)
+		beam.position=Vector3(s*.59,.1,-2.31)
+		beam.rotation_degrees=Vector3(-6,-s*4,0)
+		beam.spot_range=32
+		beam.spot_angle=23
+		beam.spot_attenuation=1.6
+		beam.light_energy=5
+		beam.light_color=Color("e2efff")
+		lamps.append(beam)
+		cube(self,Vector3(s*.919,.17,.48),Vector3(.033,.039,.19),black)
+		cube(self,Vector3(s*.943,-.184,0),Vector3(.024,.022,1.76),paint)
+		cube(self,Vector3(s*.64,.414,2.038),Vector3(.065,.098,.11),black)
 		for j in 3:
 			var led=cube(self,Vector3(s*(.384+.157*j),.217,2.256),Vector3(.137,.063,.018),Color.RED)
 			led.material_override=lamp_mat
@@ -103,6 +133,10 @@ func _ready():
 			for j in range(-5,6):
 				var a=j*.259
 				cube(self,Vector3(.888*s,-.17+.426*cos(a),z+.426*sin(a)),Vector3(.097,.052,.124),paint).rotation.x=a
+	roof[0].cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+	set_lights(false)
+	cube(self,Vector3(0,.468,2.047),Vector3(1.81,.041,.166),black).rotation.x=-.1
+	cube(self,Vector3(0,.217,2.255),Vector3(.625,.019,.016),Color.RED).material_override=lamp_mat
 	for i in 4:
 		var pivot=Node3D.new()
 		add_child(pivot)
@@ -121,7 +155,9 @@ func _ready():
 	var liner=cube(self,Vector3(0,.353,-.055),Vector3(1.54,.034,.95),black)
 	inside_parts.append(liner)
 	inside_parts.append(cube(self,Vector3(0,.816,.135),Vector3(1.51,.026,.972),black))
-	for piece in inside_parts:piece.hide()
+	for piece in inside_parts:
+		piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		piece.hide()
 	var badge=Label3D.new()
 	badge.text="M  E  R  I  D  I  A  N"
 	badge.font_size=42
@@ -148,10 +184,11 @@ func sync(c):
 		rims[i].position=c.HUBS[i]-Vector3.UP*(c.REST-c.travel[i])
 		rims[i].basis=Basis(Vector3.UP,-c.rack if i<2 else 0)*Basis(Vector3.RIGHT,-c.spin[i])
 	steer.rotation.z=-c.rack*8
-	lamp_mat.emission_energy_multiplier=3. if c.box.brake>.1 or c.hand else .45
+	lamp_mat.emission_energy_multiplier=3. if c.box.brake>.1 or c.hand else (.95 if lit else .32)
 
 func cockpit(active):
 	if active==interior:return
 	interior=active
-	for part in roof:part.visible=not active
+	for part in roof:
+		part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if active else GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	for part in inside_parts:part.visible=active

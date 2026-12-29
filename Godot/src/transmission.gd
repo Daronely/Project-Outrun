@@ -34,7 +34,8 @@ func step(dt:float, speed:float, wheel:float, w:float, s:float, pedal:bool) -> f
 			while n<6 and absf(rear_speed*RATIOS[n+1]*FINAL)>5900: n+=1
 			select(n,speed)
 		elif gear>0 and hold<=0:
-			if rpm>3800+2900*w: select(gear+1,speed)
+			if gear>1 and absf(speed)<.6 and absf(rear_speed)<60: select(1,speed)
+			elif rpm>3800+2900*w: select(gear+1,speed)
 			elif gear>1 and (rpm<1660 or (w>.84 and rpm<3500)): select(gear-1,speed)
 	gas = s if gear<0 and not manual else w
 	brake = w if gear<0 and not manual else s

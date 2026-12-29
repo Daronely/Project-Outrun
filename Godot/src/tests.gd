@@ -25,10 +25,39 @@ func _ready():
 	log_file=FileAccess.open("user://test.txt",FileAccess.WRITE)
 	call_deferred("run")
 
+func press(code):
+	var event=InputEventKey.new()
+	event.physical_keycode=code
+	event.pressed=true
+	root.handle_input(event)
+
 func run():
 	await stage(0)
 	verify(root.city.network_ok,"connected graph",root.city.nodes.size())
 	verify(car.contact==4 and absf(car.position.y-.51)<.04,"stationary suspension",car.position)
+	press(KEY_M)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	verify(root.page==1 and root.audio.music.playing,"M opens menu and starts music")
+	press(KEY_M)
+	verify(root.page==0 and not root.audio.engine_on,"resume with motor audio off")
+	press(KEY_I)
+	verify(root.audio.engine_on,"optional motor audio")
+	press(KEY_I)
+	press(KEY_L)
+	verify(car.shell.lit and car.shell.lamps[0].visible and car.shell.lens.emission_enabled,"headlights")
+	press(KEY_L)
+	press(KEY_G)
+	verify(car.box.manual,"G selects manual")
+	car.box.gear=5
+	press(KEY_G)
+	await ticks(25)
+	verify(not car.box.manual and car.box.gear==1,"automatic selects first at rest")
+	var heading=root.rig.yaw
+	car.steer=1.
+	root.rig.follow(.016,false)
+	verify(absf(root.rig.yaw-heading)<.001 and absf(root.rig.basis.z.x)<.01,"steering alone does not swing camera")
+	car.steer=0.
 	car.gas=1
 	await ticks(250)
 	verify(car.kmh>35 and car.position.z<65,"acceleration in city",car.kmh)
@@ -36,6 +65,7 @@ func run():
 	root.rig.reset()
 	await ticks(4)
 	verify(root.rig.position.distance_to(car.position)<1.9,"cockpit")
+	verify(car.shell.roof[0].visible and car.shell.roof[0].cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY,"cockpit keeps exterior shadows")
 	root.rig.inside=false
 	root.rig.reset()
 	root.start_race()
@@ -75,6 +105,7 @@ func run():
 	car.hand=true
 	await ticks(62)
 	verify(absf(car.angular_velocity.y)>.25,"handbrake turn",car.angular_velocity.y)
+	verify(car.wheel_speed[2]==0 and car.wheel_speed[3]==0,"rear lock")
 	car.hand=false
 	car.steer=0
 	car.gas=.18

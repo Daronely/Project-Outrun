@@ -44,6 +44,9 @@ func _draw():
 	var y=size.y-149
 	var gear="R" if car.box.gear==-1 else ("N" if car.box.gear==0 else str(car.box.gear))
 	panel(x,y,254,116)
+	if car.shell.lit:txt(Vector2(x+10,y-10),"LIGHTS",17,AQUA)
+	if car.box.manual and car.box.rpm>6350 and car.box.gear in [1,2,3,4,5]:
+		txt(Vector2(x+154,y-10),"SHIFT UP",18,ORANGE,B)
 	for i in 32:
 		var col=Color("3b4650")
 		if car.box.rpm>=i*219:col=ORANGE if i>=27 else WHITE

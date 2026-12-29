@@ -38,7 +38,7 @@ type launcher struct {
 	root, bundle string
 	get          transfer
 	status       func(string, int)
-	run          func(string, string) error
+	run          func(string, string, string) error
 }
 
 func validHash(s string, n int) bool {
@@ -268,8 +268,7 @@ func (l *launcher) start() error {
 			err = e
 			continue
 		}
-		l.status("Starting Meridian   /   "+r.version, 100)
-		if e = l.run(files[0], files[1]); e != nil {
+		if e = l.run(files[0], files[1], r.version); e != nil {
 			err = e
 			continue
 		}
