@@ -83,7 +83,7 @@ func action(hwnd uintptr, i, delta int) {
 
 func windowProc(hwnd, msg, w, l uintptr) uintptr {
 	if msg == 0x201 {
-		x, y := int(l&65535), int(l>>16&65535)
+		x, y := int(l&65535)*100/scale, int(l>>16&65535)*100/scale
 		if editing {
 			if x >= 30 && x < 430 && y >= 70 && y < 320 && (y-70)%50 < 42 {
 				focus = (y - 70) / 50
@@ -136,15 +136,20 @@ func windowProc(hwnd, msg, w, l uintptr) uintptr {
 	var paint [12]uintptr
 	dc, _, _ := begin.Call(hwnd, uintptr(unsafe.Pointer(&paint[0])))
 	defer finish.Call(hwnd, uintptr(unsafe.Pointer(&paint[0])))
+	gdi.NewProc("SetMapMode").Call(dc, 8)
+	gdi.NewProc("SetWindowExtEx").Call(dc, 100, 100, 0)
+	gdi.NewProc("SetViewportExtEx").Call(dc, uintptr(scale), uintptr(scale), 0)
 	gdi.NewProc("SetBkMode").Call(dc, 1)
 	const orange = 0x3569ff
 	const white = 0xfaffff
 	const muted = 0xc4b5a6
-	paintRect(dc, 0, 0, 500, 400, 0x201811)
+	paintRect(dc, 0, 0, 810, 410, 0x201811)
+	hero(dc)
+	paintRect(dc, 468, 0, 3, 400, orange)
 	paintRect(dc, 0, 0, 6, 400, orange)
 	paintText(dc, 27, 17, 31, 800, orange, "02")
 	paintText(dc, 79, 20, 25, 700, white, "M E R I D I A N")
-	paintText(dc, 353, 24, 16, 600, muted, "WINDOWS 64")
+	paintText(dc, 353, 24, 16, 600, muted, "v"+launcherVersion)
 	if editing {
 		labels := []string{"Display", "Window size", "Start view", "Camera follow", "Save & back"}
 		values := []string{modes[prefs.Mode], sizes[prefs.Size], views[prefs.View], responses[prefs.Follow], ""}
@@ -176,7 +181,8 @@ func windowProc(hwnd, msg, w, l uintptr) uintptr {
 	if prefs.Mode == 0 {
 		mode += " " + sizes[prefs.Size]
 	}
-	paintText(dc, 29, 142, 18, 500, muted, mode+"    /    "+views[prefs.View]+"    /    "+responses[prefs.Follow])
+	paintText(dc, 29, 126, 14, 700, orange, "DRIVER PROFILE")
+	paintText(dc, 29, 152, 18, 500, muted, mode+"    /    "+views[prefs.View]+"    /    "+responses[prefs.Follow])
 	bg := uintptr(0x382c22)
 	label := "PLEASE WAIT"
 	if ready {
@@ -186,15 +192,22 @@ func windowProc(hwnd, msg, w, l uintptr) uintptr {
 	paintRect(dc, 30, 206, 188, 56, bg)
 	paintRect(dc, 240, 206, 190, 56, 0x382c22)
 	paintRect(dc, int32(30+210*focus), 267, 188, 3, white)
-	paintText(dc, 56, 222, 21, 700, white, label)
+	paintText(dc, 68, 222, 21, 700, white, label)
 	paintText(dc, 280, 222, 21, 700, white, "SETTINGS")
-	paintText(dc, 29, 316, 16, 400, muted, "M   Menu       G   Gearbox       L   Lights       C   View")
+	paintText(dc, 29, 316, 16, 400, muted, "I   Ignition      V   View      C   Rear      M   Menu")
 	return 0
 }
 
 func openWindow() uintptr {
 	width, _, _ := metrics.Call(0)
 	height, _, _ := metrics.Call(1)
+	prepareHero()
+	scale = min(int(width)*76/788, int(height)*73/364, 270)
+	scale = max(60, scale)
+	style := uintptr(0x10ca0000)
+	frame := rect{0, 0, int32(788 * scale / 100), int32(364 * scale / 100)}
+	user.NewProc("AdjustWindowRect").Call(uintptr(unsafe.Pointer(&frame)), style, 0)
+	w, hgt := uintptr(frame.right-frame.x), uintptr(frame.bottom-frame.y)
 	mod, _, _ := kernel.NewProc("GetModuleHandleW").Call(0)
 	cursor, _, _ := user.NewProc("LoadCursorW").Call(0, 32512)
 	icon, _, _ := user.NewProc("LoadIconW").Call(mod, 1)
@@ -203,6 +216,6 @@ func openWindow() uintptr {
 	if class == 0 {
 		return 0
 	}
-	h, _, _ := create.Call(0, class, uintptr(unsafe.Pointer(str("Outrun 2   /   Windows x64"))), 0x10ca0000, (width-478)/2, (height-408)/2, 478, 408, 0, 0, mod, 0)
+	h, _, _ := create.Call(0, class, uintptr(unsafe.Pointer(str("Meridian   /   Windows x64"))), style, (width-w)/2, (height-hgt)/2, w, hgt, 0, 0, mod, 0)
 	return h
 }

@@ -5,12 +5,18 @@ PASS connected graph  817
 PASS stationary suspension  (3.0, 0.50969, 74.0)
 PASS M opens menu and starts music
 PASS resume with motor audio off
-PASS optional motor audio
+PASS ignition blocks drive
+PASS idle with audio
+PASS ignition shuts down
+PASS V cockpit and C rear
 PASS headlights
 PASS G selects manual
+PASS clutch required
+PASS manual stalls in gear
+PASS manual starter interlock
 PASS automatic selects first at rest
 PASS steering alone does not swing camera
-PASS acceleration in city  48.175138092041
+PASS acceleration in city  48.1760307312012
 PASS cockpit
 PASS cockpit keeps exterior shadows
 PASS timing gate  0.53
@@ -29,4 +35,19 @@ PASS expressway km/h  217.035200500488
 PASS manual upshift
 PASS continuous city crossing  (3.0, 0.504285, -762.6962)
 PASS recovery
+PASS held D rights overturned car  0.99999690055847
+PASS upright car cannot self-roll
+PASS traffic level 1  20
+PASS traffic level 2  40
+PASS traffic level 3  60
+PASS 20 meshes and live signals
+PASS moving patrol
+PASS red signal braking  3.79473319220205
+PASS green signal release  17.3904132843018
+PASS patrol yields to stopped player
+PASS patrol detects speeding
+PASS clear traffic
+PASS arcade setting
+PASS clutch disconnects drivetrain
+PASS manual launch without automatic shift  12.1385107040405
 Failures: 0

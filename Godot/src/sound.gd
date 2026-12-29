@@ -5,7 +5,7 @@ var wind
 var volume=.72
 var music_level=.6
 var music=AudioStreamPlayer.new()
-var engine_on=false
+var scrub=0.
 var skid=0.
 var blend=0.
 
@@ -21,7 +21,7 @@ func voice(kind):
 		var t=TAU*i/22050.
 		low=lerpf(low,rng.randf_range(-1,1),.18 if kind==1 else .043)
 		var v=(.48*sin(t*58)+.21*sin(t*116+.23)+.09*sin(t*29)+.075*sin(t*232)+.048*sin(t*348)+.1*low)
-		if kind==1:v=low*.91+(.087*sin(t*834+5*sin(t*13))+.054*sin(t*1061+3*sin(t*9)))*(.82+.18*sin(t*7))
+		if kind==1:v=low*.76+(.047*sin(t*753+9*sin(t*13))+.025*sin(t*946+6*sin(t*9)))*(.71+.23*sin(t*7)+.06*sin(t*21))
 		if kind==2:v=low
 		data.encode_s16(i*2,clampi(int(v*31000),-32767,32767))
 	wav.mix_rate=22050
@@ -50,9 +50,11 @@ func mix(car,menu,dt):
 		if music.playing:music.stream_paused=true
 	elif music.stream_paused:music.stream_paused=false
 	var v=volume*(1.-blend)
-	motor.pitch_scale=lerpf(motor.pitch_scale,car.box.rpm/1740,1-exp(-27*dt))
-	motor.volume_db=linear_to_db(maxf(.0001,v*(.16+.26*car.box.gas))) if engine_on else -80
-	skid=lerpf(skid,car.squeal,1-exp(-dt*(19 if car.squeal>skid else 6)))
+	motor.pitch_scale=lerpf(motor.pitch_scale,maxf(.42,car.box.rpm/1740),1-exp(-27*dt))
+	motor.volume_db=linear_to_db(maxf(.0001,v*(.16+.26*car.box.gas))) if car.box.running else -80
+	scrub=move_toward(scrub,1. if car.squeal>.14 else 0.,dt*(1.9 if car.squeal>.14 else 7.))
+	var target=car.squeal*(1.-.63*scrub)
+	skid=lerpf(skid,target,1-exp(-dt*(30 if target>skid else 32)))
 	tyres.pitch_scale=.72+.27*skid+.21*smoothstep(10,150,car.kmh)
-	tyres.volume_db=linear_to_db(maxf(.0001,v*skid*.67))
+	tyres.volume_db=linear_to_db(maxf(.0001,v*skid*.42))
 	wind.volume_db=linear_to_db(maxf(.0001,v*minf(1,car.kmh/225)*.68))

@@ -7,6 +7,25 @@ const REST=.38
 const SPRING=39500.
 const GRAVITY=9.81
 var box=Gearbox.new()
+var arcade=false
+var righting=0.
+var roll_request=0.
+func right_car(dt):
+	# A held key can start recovery only while tipped over at low speed.
+	if basis.y.y>.28 or kmh>18 or absf(steer)<.8:
+		roll_request=0.
+	else:
+		roll_request+=dt
+	if roll_request>.42 and righting<=0:
+		righting=.82
+		roll_request=0.
+		apply_central_impulse(Vector3.UP*mass*3.25)
+	if righting>0:
+		righting-=dt
+		var axis=basis.y.cross(Vector3.UP)
+		if basis.y.y<-.93:axis=basis.z*signf(steer if steer!=0 else 1.)
+		apply_torque(axis.normalized()*12500*minf(1,axis.length()*3)-angular_velocity*4500)
+
 var tcs:=true
 var abs_on:=true
 var counter:=false
@@ -51,7 +70,7 @@ func _ready():
 	linear_damp=0
 	angular_damp=.18
 	collision_layer=2
-	collision_mask=1
+	collision_mask=5
 	ray.collision_mask=1
 	physics_material_override=PhysicsMaterial.new()
 	physics_material_override.friction=.32
@@ -85,7 +104,12 @@ func spawn(pos:Vector3,yaw:float):
 	brake=0
 	var old=box
 	box=Gearbox.new()
+	righting=0.
+	roll_request=0.
+	box.running=old.running
+	box.rpm=850. if box.running else 0.
 	box.manual=old.manual
+	if box.manual:box.gear=0
 	box.auto_clutch=old.auto_clutch
 	reset_physics_interpolation()
 
@@ -99,9 +123,14 @@ func _physics_process(dt):
 	accel=accel.lerp(global_basis.inverse()*((linear_velocity-last)/dt),.14)
 	shock=maxf(shock-dt*3,clampf((linear_velocity-last).length()*.16-.045,0,1))
 	last=linear_velocity
+	right_car(dt)
+	if arcade and contact>=3 and not hand and speed>3:
+		var lateral=linear_velocity.dot(global_basis.x)
+		apply_central_force(-global_basis.x*mass*clampf(lateral*1.65,-4,4))
+		apply_torque(-global_basis.y*angular_velocity.y*1450.)
 	var authority=3.0+32./(1+pow(kmh/48,2)) if steering_assist else 35.
 	var correction=0.
-	if counter and speed>6: correction=clampf(atan2(linear_velocity.dot(global_basis.x),speed)*.32,-.22,.22)
+	if (counter or arcade) and speed>6: correction=clampf(atan2(linear_velocity.dot(global_basis.x),speed)*.32,-.22,.22)
 	rack=move_toward(rack,deg_to_rad(steer*authority)+correction,dt*3.2)
 	contact=0
 	# Stage one samples all four contact patches before coupling the axle springs.
@@ -170,7 +199,7 @@ func _physics_process(dt):
 		if hand and rear: wheel_speed[i]=0.
 		slip[i]=(wheel_speed[i]*R-u)/maxf(2,absf(u))
 		spin[i]=fmod(spin[i]+wheel_speed[i]*dt,TAU)
-		squeal=maxf(squeal,clampf(maxf(a*2.7,absf(slip[i]))-.21,0,1)*clampf(kmh/28,0,1))
+		squeal=maxf(squeal,clampf(maxf(a*2.5,absf(slip[i]))-.29,0,1)*clampf(kmh/28,0,1))
 		forces[i]=forward*fx+right*fy
 		apply_force(n*load,arm)
 		apply_force(forces[i],arm+up*.095)

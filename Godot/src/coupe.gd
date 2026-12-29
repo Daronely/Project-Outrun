@@ -1,5 +1,8 @@
 extends Node3D
-var paint=Color("f55519")
+var paint=Color("fc5722")
+var readout=Label3D.new()
+var gauges=[]
+var gloves=[]
 var black=Color("131922")
 var metal=Color("949fa5")
 var rubber=Color("101217")
@@ -85,9 +88,11 @@ func loft(rows,col):
 
 func _ready():
 	# Section loft, split rocker panels leave room for the four tyres.
-	loft([[-2.25,-.16,.128,.795,.67],[-1.85,-.16,.24,.89,.76],[-1.65,-.08,.25,.71,.64],[1.68,-.08,.34,.72,.69],[1.91,-.17,.35,.92,.78],[2.22,-.15,.29,.88,.79]],paint)
-	loft([[-1.86,.19,.272,.87,.79],[-1.28,.215,.325,.92,.75],[-.65,.20,.343,.9,.76],[.81,.22,.355,.92,.75],[1.37,.218,.391,.94,.76],[2.12,.20,.355,.91,.8]],paint)
-	loft([[-.91,-.22,.31,.91,.78],[.91,-.22,.35,.927,.8]],paint)
+	roof.append(loft([[-2.25,-.16,.128,.795,.67],[-1.85,-.16,.24,.89,.76],[-1.65,-.08,.25,.71,.64],[1.68,-.08,.34,.72,.69],[1.91,-.17,.35,.92,.78],[2.22,-.15,.29,.88,.79]],paint))
+	loft([[-1.86,.19,.272,.87,.79],[-1.28,.215,.325,.92,.75],[-.65,.20,.343,.9,.76]],paint)
+	roof.append(loft([[-.65,.20,.343,.9,.76],[.81,.22,.355,.92,.75]],paint))
+	loft([[.81,.22,.355,.92,.75],[1.37,.218,.391,.94,.76],[2.12,.20,.355,.91,.8]],paint)
+	roof.append(loft([[-.91,-.22,.31,.91,.78],[.91,-.22,.35,.927,.8]],paint))
 	roof.append(loft([[-1.06,.31,.36,.78,.70],[-.30,.31,.82,.755,.63],[.57,.31,.85,.77,.65],[1.54,.34,.395,.84,.74]],Color("1a2934")))
 	cube(self,Vector3(0,.852,.17),Vector3(1.52,.052,.96),paint)
 	cube(self,Vector3(0,.005,2.214),Vector3(1.69,.285,.065),black)
@@ -152,7 +157,15 @@ func _ready():
 		disc(self,Vector3(s*.638,-.085,2.31),.057,.012,rubber).rotation=Vector3(PI/2,0,0)
 		for j in 3:
 			cube(self,Vector3(s*(.154+j*.135),-.148,2.228),Vector3(.025,.105,.14),rubber)
-	var liner=cube(self,Vector3(0,.353,-.055),Vector3(1.54,.034,.95),black)
+	# Sills, rear valance, illuminated signature and centre diffuser.
+	for side in [-1,1]:
+		cube(self,Vector3(side*.824,.214,2.245),Vector3(.028,.115,.042),black).material_override=lamp_mat
+		cube(self,Vector3(side*.899,.032,2.078),Vector3(.032,.119,.27),rubber)
+		cube(self,Vector3(side*.94,-.103,-.42),Vector3(.035,.104,.68),black).rotation.x=.075
+		cube(self,Vector3(side*.445,.34,-1.23),Vector3(.17,.016,.41),black).rotation.x=-.05
+		cube(self,Vector3(side*.74,-.146,2.231),Vector3(.3,.027,.12),paint)
+	cube(self,Vector3(0,-.116,2.257),Vector3(.84,.038,.086),metal)
+	var liner=cube(self,Vector3(0,.087,-.055),Vector3(1.59,.034,1.34),black)
 	inside_parts.append(liner)
 	inside_parts.append(cube(self,Vector3(0,.816,.135),Vector3(1.51,.026,.972),black))
 	for piece in inside_parts:
@@ -165,11 +178,11 @@ func _ready():
 	badge.position=Vector3(0,.022,2.255)
 	badge.outline_size=0
 	add_child(badge)
-	cube(self,Vector3(0,.263,-.61),Vector3(1.58,.242,.4),black)
+	cube(self,Vector3(0,.219,-.61),Vector3(1.58,.33,.4),black)
 	cube(self,Vector3(0,.302,-.403),Vector3(1.5,.012,.02),paint)
 	steer=Node3D.new()
 	add_child(steer)
-	steer.position=Vector3(-.386,.347,-.32)
+	steer.position=Vector3(-.386,.366,-.284)
 	var tor=TorusMesh.new()
 	tor.inner_radius=.15
 	tor.outer_radius=.18
@@ -179,16 +192,65 @@ func _ready():
 	cube(steer,Vector3(0,-.08,0),Vector3(.048,.172,.037),black)
 	cube(self,Vector3(-.39,.386,-.436),Vector3(.36,.114,.03),rubber)
 
+	cube(steer,Vector3(0,0,.03),Vector3(.116,.083,.05),rubber)
+	cube(steer,Vector3(0,0,.058),Vector3(.05,.022,.008),paint)
+	for side in [-1,1]:
+		var glove=cube(self,Vector3.ZERO,Vector3(.064,.091,.069),Color("343f50"))
+		gloves.append(glove)
+		var sleeve=cube(self,Vector3.ZERO,Vector3(.078,.08,.28),Color("243044"))
+		gloves.append(sleeve)
+		cube(self,Vector3(side*.741,.269,-.036),Vector3(.075,.236,.84),black)
+		cube(self,Vector3(side*.702,.35,-.036),Vector3(.018,.012,.84),paint)
+	for j in 17:
+		var light=cube(self,Vector3(-.518+j*.016,.424,-.411),Vector3(.012,.009,.006),Color("47ecc1") if j<13 else paint)
+		light.material_override=light.material_override.duplicate()
+		light.material_override.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+		gauges.append(light)
+	readout.position=Vector3(-.388,.385,-.407)
+	readout.font_size=42
+	readout.pixel_size=.00094
+	readout.modulate=Color("d2f3ff")
+	readout.outline_size=0
+	add_child(readout)
+	cube(self,Vector3(.032,.38,-.413),Vector3(.328,.153,.022),rubber)
+	for j in 6:
+		cube(self,Vector3(.032,.332+.018*j,-.397),Vector3(.276,.007,.012),metal)
+	cube(self,Vector3(.015,.754,-.415),Vector3(.244,.069,.032),black)
+	cube(self,Vector3(.015,.754,-.396),Vector3(.226,.055,.009),Color("5b7885"))
+	cube(self,Vector3(.01,.227,-.128),Vector3(.217,.147,.513),black)
+	cube(self,Vector3(.01,.326,-.17),Vector3(.035,.136,.036),metal)
+	cube(self,Vector3(.01,.392,-.17),Vector3(.063,.058,.067),rubber)
+
+	interior=true
+	cockpit(false)
+
 func sync(c):
 	for i in 4:
 		rims[i].position=c.HUBS[i]-Vector3.UP*(c.REST-c.travel[i])
 		rims[i].basis=Basis(Vector3.UP,-c.rack if i<2 else 0)*Basis(Vector3.RIGHT,-c.spin[i])
 	steer.rotation.z=-c.rack*8
+	if interior:
+		var gear="R" if c.box.gear<0 else ("N" if c.box.gear==0 else str(c.box.gear))
+		var reading="%03d   %s   %04d"%[c.kmh,gear,c.box.rpm] if c.box.running else "OFF"
+		if readout.text!=reading:readout.text=reading
+		for i in gauges.size():gauges[i].visible=i*410<c.box.rpm
+		for j in 2:
+			var side=2*j-1
+			var palm=steer.position+Vector3(side*.161,.036,.021).rotated(Vector3.BACK,clampf(steer.rotation.z,-.92,.92))
+			var elbow=Vector3(-.386+side*.227,.16,-.052)
+			gloves[2*j].position=palm
+			var sleeve=gloves[2*j+1]
+			sleeve.position=(palm+elbow)*.5
+			sleeve.basis=Basis.looking_at((palm-elbow).normalized()).scaled_local(Vector3(1,1,palm.distance_to(elbow)/.28))
 	lamp_mat.emission_energy_multiplier=3. if c.box.brake>.1 or c.hand else (.95 if lit else .32)
 
 func cockpit(active):
 	if active==interior:return
 	interior=active
+	readout.visible=active
+	for piece in gloves+gauges:
+		piece.visible=active
+		piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for part in roof:
 		part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if active else GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	for part in inside_parts:part.visible=active

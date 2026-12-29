@@ -33,7 +33,7 @@ func (p preferences) args(exe, pack string) []string {
 	case 2:
 		a = append(a, "--maximized")
 	}
-	a = append(a, "--", "follow="+strconv.Itoa(p.Follow))
+	a = append(a, "--", "self-update", "follow="+strconv.Itoa(p.Follow))
 	if p.View == 1 {
 		a = append(a, "view=cabin")
 	}

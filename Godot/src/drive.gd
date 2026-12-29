@@ -1,6 +1,7 @@
 extends Node3D
-const BIND={"Throttle":KEY_W,"Brake":KEY_S,"Left":KEY_A,"Right":KEY_D,"Handbrake":KEY_SPACE,"Gear up":KEY_SHIFT,"Gear down":KEY_CTRL,"Clutch":KEY_ALT,"Transmission":KEY_G,"Lights":KEY_L,"Motor audio":KEY_I,"View":KEY_C,"Look back":KEY_B,"Recover":KEY_R,"Traction":KEY_T,"Telemetry":KEY_F1,"Physics":KEY_F2,"Travel":KEY_F3,"Circuit":KEY_ENTER,"Pause":KEY_M}
-const PAD={"Lights":JOY_BUTTON_DPAD_LEFT,"Handbrake":JOY_BUTTON_A,"Gear up":JOY_BUTTON_RIGHT_SHOULDER,"Gear down":JOY_BUTTON_LEFT_SHOULDER,"Clutch":JOY_BUTTON_X,"Transmission":JOY_BUTTON_DPAD_UP,"View":JOY_BUTTON_Y,"Look back":JOY_BUTTON_RIGHT_STICK,"Recover":JOY_BUTTON_B,"Traction":JOY_BUTTON_DPAD_DOWN,"Telemetry":JOY_BUTTON_BACK,"Travel":JOY_BUTTON_DPAD_RIGHT,"Circuit":JOY_BUTTON_LEFT_STICK,"Pause":JOY_BUTTON_START}
+const BIND={"Throttle":KEY_W,"Brake":KEY_S,"Left":KEY_A,"Right":KEY_D,"Handbrake":KEY_SPACE,"Gear up":KEY_SHIFT,"Gear down":KEY_CTRL,"Clutch":KEY_ALT,"Transmission":KEY_G,"Lights":KEY_L,"Ignition":KEY_I,"View":KEY_V,"Look back":KEY_C,"Recover":KEY_R,"Traction":KEY_T,"Telemetry":KEY_F1,"Physics":KEY_F2,"Travel":KEY_F3,"Circuit":KEY_ENTER,"Pause":KEY_M}
+const PAD={"Ignition":JOY_BUTTON_BACK,"Lights":JOY_BUTTON_DPAD_LEFT,"Handbrake":JOY_BUTTON_A,"Gear up":JOY_BUTTON_RIGHT_SHOULDER,"Gear down":JOY_BUTTON_LEFT_SHOULDER,"Clutch":JOY_BUTTON_X,"Transmission":JOY_BUTTON_DPAD_UP,"View":JOY_BUTTON_Y,"Look back":JOY_BUTTON_RIGHT_STICK,"Recover":JOY_BUTTON_B,"Traction":JOY_BUTTON_DPAD_DOWN,"Travel":JOY_BUTTON_DPAD_RIGHT,"Circuit":JOY_BUTTON_LEFT_STICK,"Pause":JOY_BUTTON_START}
+var traffic=preload("res://src/traffic.gd").new()
 var city=preload("res://src/city.gd").new()
 var car=preload("res://src/car.gd").new()
 var rig=preload("res://src/camera.gd").new()
@@ -26,6 +27,7 @@ var fade=0.
 var sim=false
 var args=OS.get_cmdline_user_args()
 var frame=0
+var old_launcher=false
 
 func _ready():
 	process_mode=Node.PROCESS_MODE_ALWAYS
@@ -34,12 +36,15 @@ func _ready():
 	Engine.max_fps=144
 	sim="test" in args or "smoke" in args or "lap" in args
 	if not sim:cfg.load("user://meridian.cfg")
+	if cfg.has_section_key("keys","Motor audio"):
+		cfg.set_value("keys","Ignition",cfg.get_value("keys","Motor audio"))
+		cfg.erase_section_key("keys","Motor audio")
 	for k in keys:keys[k]=cfg.get_value("keys",k,keys[k])
 	if not cfg.has_section_key("config","layout"):
 		if keys.Transmission==KEY_M and keys.Pause==KEY_ESCAPE and KEY_G not in keys.values():
 			keys.Pause=KEY_M
 			keys.Transmission=KEY_G
-		for action in ["Lights","Motor audio"]:
+		for action in ["Lights","Ignition"]:
 			var used=keys.values()
 			used.erase(keys[action])
 			var fallback=KEY_A
@@ -47,14 +52,23 @@ func _ready():
 				keys[action]=fallback
 				fallback+=1
 		cfg.set_value("config","layout",2)
+	if cfg.get_value("config","layout",0)<3:
+		if keys.View==KEY_C and keys["Look back"]==KEY_B and KEY_V not in keys.values():
+			keys.View=KEY_V
+			keys["Look back"]=KEY_C
+		cfg.set_value("config","layout",3)
+	old_launcher=not OS.has_feature("editor") and not sim and "self-update" not in args
+	traffic.level=0 if sim else clampi(cfg.get_value("config","traffic",2),0,3)
+	car.arcade=cfg.get_value("config","arcade",false)
+	car.box.manual=cfg.get_value("config","manual",false)
 	record=cfg.get_value("race","best",0.)
 	car.tcs=cfg.get_value("assist","tcs",true)
 	car.abs_on=cfg.get_value("assist","abs",true)
 	car.counter=cfg.get_value("assist","counter",false)
 	car.steering_assist=cfg.get_value("assist","steer",true)
-	car.box.auto_clutch=cfg.get_value("assist","clutch",true)
+	car.box.auto_clutch=cfg.get_value("assist","clutch_v3",false)
 	audio.music_level=cfg.get_value("config","music",.6)
-	audio.engine_on=cfg.get_value("config","motor",false)
+	if "lap" in args:car.box.ignition(false)
 	rig.response=clampi(cfg.get_value("config","response",1),0,2)
 	for arg in args:
 		if arg in ["follow=0","follow=1","follow=2"]:rig.response=int(arg.right(1))
@@ -95,6 +109,10 @@ func _ready():
 	add_child(light)
 	add_child(city)
 	add_child(car)
+	traffic.process_mode=Node.PROCESS_MODE_PAUSABLE
+	traffic.player=car
+	traffic.city=city
+	add_child(traffic)
 	add_child(tracks)
 	rig.car=car
 	add_child(rig)
@@ -116,7 +134,7 @@ func _ready():
 		gate.add_child(bar)
 	quality()
 	travel(0)
-	tip="M   Menu      G   Gearbox      L   Lights      ENTER   Circuit      F3   Travel"
+	tip="I   Start engine      G   Gearbox      V   View      C   Rear      M   Menu"
 	fade=7.
 	if "cockpit" in args:rig.inside=true
 	if "race" in args:start_race()
@@ -133,14 +151,16 @@ func quality():
 
 func save():
 	for k in keys: cfg.set_value("keys",k,keys[k])
-	cfg.set_value("config","motor",audio.engine_on)
+	cfg.set_value("config","traffic",traffic.level)
+	cfg.set_value("config","arcade",car.arcade)
+	cfg.set_value("config","manual",car.box.manual)
 	cfg.set_value("config","music",audio.music_level)
 	cfg.set_value("config","response",rig.response)
 	cfg.set_value("race","best",record)
 	cfg.set_value("config","volume",audio.volume)
 	cfg.set_value("config","quality",city.quality)
 	cfg.set_value("config","fov",rig.cockpit_fov)
-	var assists={"tcs":car.tcs,"abs":car.abs_on,"counter":car.counter,"steer":car.steering_assist,"clutch":car.box.auto_clutch}
+	var assists={"tcs":car.tcs,"abs":car.abs_on,"counter":car.counter,"steer":car.steering_assist,"clutch_v3":car.box.auto_clutch}
 	for k in assists:
 		cfg.set_value("assist",k,assists[k])
 	if not sim:cfg.save("user://meridian.cfg")
@@ -154,7 +174,8 @@ func menu(n):
 	Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if page else Input.MOUSE_MODE_CAPTURED
 	if not page:save()
 
-func travel(i):
+func travel(i,race=false):
+	traffic.enabled=not race and i not in range(1,8)
 	var loc=city.SITES[i]
 	next=-1
 	timer=0
@@ -168,11 +189,12 @@ func travel(i):
 
 func recover():
 	car.spawn(safe,safe_yaw)
+	traffic.rebuild()
 	city.stream(safe,true)
 	rig.reset()
 
 func start_race():
-	travel(0)
+	travel(0,true)
 	next=0
 	move_gate()
 	tip="Cross the green gate to start"
@@ -219,7 +241,7 @@ func entries():
 	match page:
 		1:return ["Resume","Start / restart circuit","Free drive","Fast travel","Settings","Controls","Quit"]
 		2:return city.SITES.map(func(s):return s[0])
-		3:return ["Traction control     "+toggle(car.tcs),"Anti-lock brakes     "+toggle(car.abs_on),"Countersteer     "+toggle(car.counter),"Speed steering     "+toggle(car.steering_assist),"Auto clutch     "+toggle(car.box.auto_clutch),"Graphics     "+("HIGH" if city.quality else "LOW"),"Driving audio     %d%%"%roundi(audio.volume*100),"Cabin FOV     %d"%rig.cockpit_fov,"Fullscreen     "+toggle(DisplayServer.window_get_mode()==3),"Music     %d%%"%roundi(audio.music_level*100),"Camera     "+rig.MODES[rig.response],"Back"]
+		3:return ["Traction control     "+toggle(car.tcs),"Anti-lock brakes     "+toggle(car.abs_on),"Countersteer     "+toggle(car.counter),"Speed steering     "+toggle(car.steering_assist),"Auto clutch     "+toggle(car.box.auto_clutch),"Graphics     "+("HIGH" if city.quality else "LOW"),"Driving audio     %d%%"%roundi(audio.volume*100),"Cabin FOV     %d"%rig.cockpit_fov,"Fullscreen     "+toggle(DisplayServer.window_get_mode()==3),"Music     %d%%"%roundi(audio.music_level*100),"Camera     "+rig.MODES[rig.response],"Traffic     "+traffic.LEVELS[traffic.level],"Driving     "+("Arcade" if car.arcade else "Simulation"),"Gearbox     "+("Manual" if car.box.manual else "Automatic"),"Back"]
 		4:return keys.keys()+["Defaults","Back"]
 	return []
 
@@ -231,7 +253,7 @@ func choose(i):
 			match i:
 				0:menu(0)
 				1:start_race()
-				2:next=-1;gate.hide();menu(0)
+				2:next=-1;gate.hide();traffic.enabled=true;traffic.rebuild();menu(0)
 				3:menu(2)
 				4:menu(3)
 				5:menu(4)
@@ -250,12 +272,25 @@ func choose(i):
 				8:DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode()==3 else DisplayServer.WINDOW_MODE_FULLSCREEN)
 				9:audio.music_level=fmod(round(audio.music_level*5)+1,6)/5.
 				10:rig.response=(rig.response+1)%3
-				11:menu(1)
+				11:
+					traffic.level=(traffic.level+1)%4
+					traffic.rebuild()
+				12:car.arcade=not car.arcade
+				13:change_gearbox()
+				14:menu(1)
 			save()
 		4:
 			if i==keys.size():keys=BIND.duplicate()
 			elif i>keys.size():menu(1)
 			else:binding=keys.keys()[i]
+
+func change_gearbox():
+	car.box.manual=not car.box.manual
+	car.box.hold=0.
+	if car.box.manual and absf(car.speed)<.6:car.box.gear=0
+	tip="Manual    /    Alt + Shift or Ctrl" if car.box.manual else "Automatic"
+	fade=3.
+	save()
 
 func _input(e):
 	if sim:return
@@ -285,12 +320,17 @@ func handle_input(e):
 		menu(0 if page==1 else 1)
 		return
 	if page:
+		if page==1 and old_launcher and code==KEY_F5:
+			OS.shell_open("https://github.com/Daronely/Project-Outrun/releases/latest/download/Meridian.exe")
+			return
 		var count=entries().size()
 		if code==KEY_ENTER or pad==JOY_BUTTON_A:choose(selected)
 		elif code==KEY_UP or pad==JOY_BUTTON_DPAD_UP:selected=posmod(selected-1,count)
 		elif code==KEY_DOWN or pad==JOY_BUTTON_DPAD_DOWN:selected=(selected+1)%count
 		elif code in [KEY_LEFT,KEY_RIGHT] or pad in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT]:
-			if count>10:selected=(selected+count/2)%count
+			if count>10:
+				var rows=ceili(count*.5)
+				selected=mini(count-1,selected+rows) if selected<rows else selected-rows
 		elif code==KEY_F3 and page==2:menu(0)
 		return
 	var k=keys.find_key(code) if code!=-1 else PAD.find_key(pad)
@@ -302,18 +342,19 @@ func handle_input(e):
 		"Physics":debug=not debug
 		"Traction":car.tcs=not car.tcs;save()
 		"Lights":car.shell.set_lights(not car.shell.lit)
-		"Motor audio":
-			audio.engine_on=not audio.engine_on
-			tip="Motor sound   "+toggle(audio.engine_on)
+		"Ignition":
+			var before=car.box.running
+			car.box.ignition(held("Clutch"))
+			tip="Hold clutch or select neutral" if before==car.box.running else ("Engine running" if car.box.running else "Engine off")
 			fade=2.
-			save()
-		"Transmission":
-			car.box.manual=not car.box.manual
-			car.box.hold=0.
-			tip="Manual    /    Shift +    Ctrl -" if car.box.manual else "Automatic"
-			fade=2.
+		"Transmission":change_gearbox()
 		"Gear up","Gear down":
-			if car.box.manual:car.box.select(car.box.gear+(1 if k=="Gear up" else -1),car.speed)
+			if car.box.manual:
+				var pedal=held("Clutch")
+				if not car.box.auto_clutch and not pedal:
+					tip="Hold clutch to shift"
+					fade=1.5
+				car.box.select(car.box.gear+(1 if k=="Gear up" else -1),car.speed,pedal)
 		"Circuit":start_race()
 
 func _process(dt):

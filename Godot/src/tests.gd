@@ -40,15 +40,33 @@ func run():
 	await get_tree().process_frame
 	verify(root.page==1 and root.audio.music.playing,"M opens menu and starts music")
 	press(KEY_M)
-	verify(root.page==0 and not root.audio.engine_on,"resume with motor audio off")
+	verify(root.page==0 and not car.box.running,"resume with motor audio off")
+	car.gas=1
+	await ticks(100)
+	verify(car.kmh<.1 and car.box.rpm==0 and car.box.torque==0,"ignition blocks drive")
+	car.gas=0
 	press(KEY_I)
-	verify(root.audio.engine_on,"optional motor audio")
+	await ticks(30)
+	verify(car.box.running and car.box.rpm==850 and root.audio.motor.volume_db>-40,"idle with audio")
 	press(KEY_I)
+	verify(not car.box.running and car.box.rpm==0,"ignition shuts down")
+	press(KEY_I)
+	press(KEY_V)
+	verify(root.rig.inside and root.keys["Look back"]==KEY_C,"V cockpit and C rear")
+	press(KEY_V)
 	press(KEY_L)
 	verify(car.shell.lit and car.shell.lamps[0].visible and car.shell.lens.emission_enabled,"headlights")
 	press(KEY_L)
 	press(KEY_G)
 	verify(car.box.manual,"G selects manual")
+	press(KEY_SHIFT)
+	verify(car.box.gear==0,"clutch required")
+	car.box.select(1,0,true)
+	await ticks(80)
+	verify(not car.box.running and car.box.gear==1,"manual stalls in gear")
+	car.box.ignition(false)
+	verify(not car.box.running,"manual starter interlock")
+	car.box.ignition(true)
 	car.box.gear=5
 	press(KEY_G)
 	await ticks(25)
@@ -132,7 +150,7 @@ func run():
 			9:verify(peak_kmh>190 and car.contact==4,"expressway km/h",peak_kmh)
 	await stage(0)
 	car.box.manual=true
-	car.box.select(2,0)
+	car.box.select(2,0,true)
 	verify(car.box.gear==2,"manual upshift")
 	car.box.manual=false
 	car.gas=1
@@ -141,6 +159,65 @@ func run():
 	root.recover()
 	await ticks(100)
 	verify(car.kmh<1 and car.contact==4,"recovery")
+	car.global_transform=Transform3D(Basis(Vector3.BACK,PI),Vector3(3,1.05,74))
+	car.linear_velocity=Vector3.ZERO
+	car.angular_velocity=Vector3.ZERO
+	await ticks(100)
+	car.steer=1
+	await ticks(145)
+	car.steer=0
+	await ticks(170)
+	verify(car.basis.y.y>.84,"held D rights overturned car",car.basis.y.y)
+	root.recover()
+	await ticks(100)
+	car.steer=1
+	await ticks(90)
+	verify(car.righting==0 and car.basis.y.y>.9,"upright car cannot self-roll")
+	car.steer=0
+	var traffic=root.traffic
+	traffic.enabled=true
+	for i in [1,2,3]:
+		traffic.level=i
+		traffic.rebuild()
+		verify(traffic.fleet.size()==20*i and traffic.fleet.all(func(c):return c.active),"traffic level "+str(i),traffic.fleet.size())
+	verify(traffic.designs.size()==20 and traffic.signals.size()>0,"20 meshes and live signals")
+	var lead=traffic.fleet[0]
+	var before=lead.node.position
+	await ticks(80)
+	verify(lead.node.position.distance_to(before)>2,"moving patrol")
+	lead.node.position=Vector3(1.8,0,20)
+	lead.dir=Vector3.FORWARD
+	traffic.elapsed=15
+	traffic.plan(lead)
+	verify(lead.goal<5,"red signal braking",lead.goal)
+	traffic.elapsed=0
+	traffic.plan(lead)
+	verify(lead.goal>7,"green signal release",lead.goal)
+	lead.node.position=car.position+Vector3.BACK*5-Vector3.UP*.5
+	traffic.plan(lead)
+	verify(lead.goal<.1,"patrol yields to stopped player")
+	car.kmh=117
+	traffic._physics_process(.01)
+	verify(traffic.alert>0,"patrol detects speeding")
+	traffic.level=0
+	traffic.rebuild()
+	verify(traffic.fleet.is_empty() and traffic.signals.is_empty(),"clear traffic")
+	var stock=car.arcade
+	root.menu(3)
+	root.choose(12)
+	verify(car.arcade!=stock,"arcade setting")
+	root.choose(12)
+	root.menu(0)
+	car.box.manual=true
+	car.box.gear=0
+	car.pedal=true
+	car.box.select(1,0,true)
+	car.gas=.42
+	await ticks(30)
+	verify(car.kmh<.5 and car.box.rpm>1100,"clutch disconnects drivetrain")
+	car.pedal=false
+	await ticks(120)
+	verify(car.kmh>4 and car.box.gear==1,"manual launch without automatic shift",car.kmh)
 	root.stats=true
 	root.debug=true
 	await ticks(2)

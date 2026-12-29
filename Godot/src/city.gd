@@ -76,6 +76,20 @@ func street(a,b,w,margin_a,margin_b):
 	link(a,b,lanes,70 if lanes>=4 else 45)
 	a+=d*(margin_a+2)
 	b-=d*(margin_b+2)
+	if lanes>=4:
+		for end in [a,b]:
+			var forward=d if end==b else -d
+			var right=forward.cross(Vector3.UP)
+			var line=end-forward*4.25
+			stripe(line+right*.4,line+right*(w-.4),.27)
+			for lane in range(int(lanes/2)):
+				var tip=end-forward*12+right*(1.8+3.6*lane)
+				stripe(tip,tip-forward*4.5,.26)
+				for k in [-1,1]:stripe(tip,tip-forward*1.65+right*.72*k,.24)
+		for k in range(1,int(w/.95)):
+			for s in [-1,1]:
+				var u=b+r*s*k*.95
+				stripe(u,u-d*2.7,.45)
 	for s in [-1,1]:
 		var offset=r*s*(w-.2)
 		stripe(a+offset,b+offset,.15)
@@ -88,12 +102,23 @@ func street(a,b,w,margin_a,margin_b):
 			for k in range(1,int(w/.95)):
 				var u=a+r*s*k*.95
 				stripe(u,u+d*2.7,.45)
-			stripe(a+r*s*.5+d*3.7,a+r*s*w+d*3.7,.35)
+
 
 func tower(p:Vector3,s:Vector3,c:Color,style:int):
 	cuboid(p,s,c,true)
 	var y=s.y*.5
-	var dark=c.darkened(.29)
+	var dark=c.lerp(Color("193449"),.66)
+	var accent=[Color("e58549"),Color("36858e"),Color("ede1bb"),Color("b05245")][posmod(int(p.x+p.z),4)]
+	# Ground floor windows, recessed entry canopy and facade fins.
+	cuboid(p+Vector3.UP*(1.59-y),Vector3(s.x+.17,2.77,s.z+.17),dark)
+	cuboid(p+Vector3.UP*(3.28-y),Vector3(s.x+.92,.28,s.z+.92),accent)
+	for side in [-1,1]:
+		for t in range(3,int(s.z),7):
+			cuboid(p+Vector3(side*(s.x*.5+.17),0,t-s.z*.5),Vector3(.32,s.y,.36),c.lightened(.14))
+		for t in range(3,int(s.x),8):
+			cuboid(p+Vector3(t-s.x*.5,0,side*(s.z*.5+.17)),Vector3(.36,s.y,.32),c.lightened(.08))
+		cuboid(p+Vector3(side*(s.x*.5+.4),2.-y,0),Vector3(.85,3.8,5.),Color("233442"))
+		cuboid(p+Vector3(side*(s.x*.5+.9),3.93-y,0),Vector3(1.95,.22,6.1),accent)
 	if style==1:
 		cuboid(p+Vector3.UP*(y+.72),Vector3(s.x*.73,1.44,s.z*.65),dark)
 	if style==2:
@@ -131,11 +156,17 @@ func block(i,j,rng):
 				continue
 			var h=rng.randf_range(24,102) if not homes else rng.randf_range(6,15)
 			if industrial:h=rng.randf_range(9,17)
-			var col=Color("919dad").lightened(rng.randf_range(0,.32))
+			var col=[Color("8099a7"),Color("d3c3a9"),Color("748a9d"),Color("b18873"),Color("a7b3b0")][(i+j+k+s)%5].lightened(rng.randf_range(0,.22))
 			var size=Vector3(w-(19 if homes else 9),h,d-(23 if industrial else 9))
 			tower(Vector3(x,h*.5,z),size,col,2 if industrial else (1 if homes else 0))
 		for k in range(0,int(south-north)-8,41):
 			var q=Vector3(edge,0,north+6+k)
+			if not industrial and q.z+19<south:
+				var tree=q+Vector3(-side*.65,0,17)
+				cuboid(tree+Vector3.UP*.29,Vector3(1.7,.34,2.4),Color("798890"))
+				cuboid(tree+Vector3.UP*1.95,Vector3(.25,3.35,.25),Color("63493b"))
+				cuboid(tree+Vector3.UP*3.58,Vector3(2.84,2.46,3.3),Color("44765a"),false,Basis(Vector3.UP,.27))
+				cuboid(tree+Vector3(.2,4.92,0),Vector3(2.18,1.56,2.48),Color("76a263"),false,Basis(Vector3.UP,-.31))
 			cuboid(q+Vector3.UP*3.65,Vector3(.155,7.3,.155),RAIL)
 			cuboid(q+Vector3(side*1.35,7.28,0),Vector3(2.84,.18,.32),RAIL)
 			cuboid(q+Vector3(0,.56,0),Vector3(.38,1.1,.38),YELLOW)

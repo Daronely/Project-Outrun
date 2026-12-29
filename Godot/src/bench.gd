@@ -12,6 +12,7 @@ func _ready():
 	floor_body.add_child(collider)
 	add_child(car)
 	car.spawn(Vector3.ZERO,0)
+	car.box.ignition(false)
 	Engine.max_fps=0
 func _physics_process(dt):
 	tick+=1

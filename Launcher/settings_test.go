@@ -14,7 +14,7 @@ func TestDisplayOptions(t *testing.T) {
 		}
 		p := loadPreferences(path)
 		a := strings.Join(p.args("game", "data"), " ")
-		if p.View == 1 && a != "game --main-pack data --windowed --resolution 1920x1080 -- follow=2 view=cabin" {
+		if p.View == 1 && a != "game --main-pack data --windowed --resolution 1920x1080 -- self-update follow=2 view=cabin" {
 			t.Fatal(a)
 		}
 		if (s == "broken" || strings.Contains(s, "-1")) && p.Mode != 2 {

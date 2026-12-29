@@ -44,6 +44,12 @@ func _draw():
 	var y=size.y-149
 	var gear="R" if car.box.gear==-1 else ("N" if car.box.gear==0 else str(car.box.gear))
 	panel(x,y,254,116)
+	if not car.box.running:
+		panel(center.x-154,101,308,46,INK)
+		txt(Vector2(center.x,132),OS.get_keycode_string(game.keys.Ignition)+"    /    START ENGINE",25,ORANGE,B,.5)
+	elif game.traffic.alert>0:
+		txt(Vector2(center.x,55),"PATROL   /   SLOW DOWN",25,ORANGE,B,.5)
+	if car.box.manual:txt(Vector2(x+94,y-10),"CLUTCH" if car.pedal else "MT",15,AQUA)
 	if car.shell.lit:txt(Vector2(x+10,y-10),"LIGHTS",17,AQUA)
 	if car.box.manual and car.box.rpm>6350 and car.box.gear in [1,2,3,4,5]:
 		txt(Vector2(x+154,y-10),"SHIFT UP",18,ORANGE,B)
@@ -60,9 +66,6 @@ func _draw():
 	txt(Vector2(x+121,y+105),"ABS" if car.abs_on else "•",15,AQUA)
 	txt(Vector2(x+153,y+105),"TCS" if car.tcs else "•",15,AQUA)
 	txt(Vector2(x+188,y+105),"LOCK" if car.hand else ("CS" if car.counter else "RWD"),15,ORANGE if car.hand else DIM)
-	if game.rig.inside:
-		panel(center.x-84,size.y-112,168,41)
-		txt(Vector2(center.x,size.y-84),"%03d     %s    %04d RPM"%[car.kmh,gear,car.box.rpm],22,WHITE,B,.5)
 	map()
 	panel(32,29,235,55)
 	panel(32,29,5,55,ORANGE)
@@ -171,9 +174,11 @@ func debug_lines():
 
 func pause_screen():
 	panel(0,0,size.x,size.y,Color("06101bbb"))
+	if game.page==1 and game.old_launcher:
+		txt(Vector2(center.x,62),"F5     Download the new launcher for automatic launcher updates",22,AQUA,B,.5)
 	var options=game.entries()
 	var cols=2 if options.size()>10 else 1
-	var rows=options.size()/cols
+	var rows=ceili(float(options.size())/cols)
 	var w=cols*337
 	var start=center-Vector2(w*.5,rows*23+22)
 	panel(start.x-24,start.y-77,w+44,rows*46+147,INK)
