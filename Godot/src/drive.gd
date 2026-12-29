@@ -1,5 +1,5 @@
 extends Node3D
-const BIND={"Throttle":KEY_W,"Brake":KEY_S,"Left":KEY_A,"Right":KEY_D,"Handbrake":KEY_SPACE,"Gear up":KEY_SHIFT,"Gear down":KEY_CTRL,"Clutch":KEY_ALT,"Transmission":KEY_G,"Lights":KEY_L,"Ignition":KEY_I,"View":KEY_V,"Look back":KEY_C,"Recover":KEY_R,"Traction":KEY_T,"Telemetry":KEY_F1,"Physics":KEY_F2,"Travel":KEY_F3,"Circuit":KEY_ENTER,"Map":KEY_N,"Pause":KEY_M}
+const BIND={"Throttle":KEY_W,"Brake":KEY_S,"Left":KEY_A,"Right":KEY_D,"Handbrake":KEY_SPACE,"Gear up":KEY_E,"Gear down":KEY_Q,"Clutch":KEY_ALT,"Transmission":KEY_G,"Lights":KEY_L,"Ignition":KEY_I,"View":KEY_V,"Look back":KEY_C,"Recover":KEY_R,"Traction":KEY_T,"Telemetry":KEY_F1,"Physics":KEY_F2,"Travel":KEY_F3,"Circuit":KEY_ENTER,"Map":KEY_M,"Interact":KEY_F,"Pause":KEY_ESCAPE}
 const PAD={"Ignition":JOY_BUTTON_BACK,"Lights":JOY_BUTTON_DPAD_LEFT,"Handbrake":JOY_BUTTON_A,"Gear up":JOY_BUTTON_RIGHT_SHOULDER,"Gear down":JOY_BUTTON_LEFT_SHOULDER,"Clutch":JOY_BUTTON_X,"Transmission":JOY_BUTTON_DPAD_UP,"View":JOY_BUTTON_Y,"Look back":JOY_BUTTON_RIGHT_STICK,"Recover":JOY_BUTTON_B,"Traction":JOY_BUTTON_DPAD_DOWN,"Travel":JOY_BUTTON_DPAD_RIGHT,"Circuit":JOY_BUTTON_LEFT_STICK,"Pause":JOY_BUTTON_START}
 var nav=preload("res://src/navigation.gd").new()
 var traffic=preload("res://src/traffic.gd").new()
@@ -11,6 +11,7 @@ var hud=preload("res://src/hud.gd").new()
 var tracks=preload("res://src/trails.gd").new()
 var light=DirectionalLight3D.new()
 var cfg=ConfigFile.new()
+var walker=preload("res://src/walk.gd").new()
 var keys=BIND.duplicate()
 var safe
 var safe_yaw=0.
@@ -41,6 +42,15 @@ func _ready():
 		cfg.set_value("keys","Ignition",cfg.get_value("keys","Motor audio"))
 		cfg.erase_section_key("keys","Motor audio")
 	for k in keys:keys[k]=cfg.get_value("keys",k,keys[k])
+	if cfg.get_value("config","layout",0)<4:
+		for pair in [["Pause",KEY_M],["Map",KEY_N],["Gear up",KEY_SHIFT],["Gear down",KEY_CTRL]]:
+			if keys[pair[0]]==pair[1] and BIND[pair[0]] not in keys.values():keys[pair[0]]=BIND[pair[0]]
+		for action in ["Interact","Gear up","Gear down","Map"]:
+			if keys.values().count(keys[action])>1 and not cfg.has_section_key("keys",action):
+				for candidate in range(KEY_A,KEY_Z+1):
+					if candidate not in keys.values():
+						keys[action]=candidate
+						break
 	if keys.values().count(keys.Map)>1:
 		for keycode in range(KEY_A,KEY_Z+1):
 			if keycode not in keys.values():
@@ -63,6 +73,7 @@ func _ready():
 			keys.View=KEY_V
 			keys["Look back"]=KEY_C
 		cfg.set_value("config","layout",3)
+	cfg.set_value("config","layout",4)
 	old_launcher=not OS.has_feature("editor") and not sim and "self-update" not in args
 	traffic.level=0 if sim else clampi(cfg.get_value("config","traffic",2),0,4)
 	car.mode=clampi(cfg.get_value("config","mode",1 if cfg.get_value("config","arcade",false) else 0),0,2)
@@ -121,6 +132,7 @@ func _ready():
 	traffic.player=car
 	traffic.city=city
 	add_child(traffic)
+	add_child(walker)
 	add_child(tracks)
 	rig.car=car
 	add_child(rig)
@@ -143,8 +155,9 @@ func _ready():
 		gate.add_child(bar)
 	quality()
 	travel(0)
-	tip="I   Ignition      G   Gearbox      V   View      N   Map      M   Menu"
+	tip="I   Ignition      G   Gearbox      V   View      M   Map      F   Walk      Esc   Menu"
 	fade=7.
+	if OS.has_feature("editor") and "foot" in args:walker.exit_car(car)
 	if "cockpit" in args:rig.inside=true
 	if "race" in args:start_race()
 	if "pause" in args:menu(1)
@@ -204,7 +217,11 @@ func travel(i,race=false):
 	fade=2.
 	menu(0)
 
+func focus():
+	return walker.position if walker.visible else car.position
+
 func recover():
+	walker.park()
 	car.spawn(safe,safe_yaw)
 	traffic.rebuild()
 	city.stream(safe,true)
@@ -233,6 +250,11 @@ func held(k):
 
 func _physics_process(dt):
 	if page:return
+	if walker.visible:
+		walker.walk(dt,Vector2(float(held("Right"))-float(held("Left")),float(held("Brake"))-float(held("Throttle"))))
+		if walker.position.y< -5:recover()
+		if nav.marker!=null:nav.update(focus())
+		return
 	if not sim:
 		var stick=Input.get_joy_axis(0,JOY_AXIS_LEFT_X)
 		var axis=float(held("Right"))-float(held("Left"))
@@ -320,7 +342,8 @@ func _input(e):
 
 func handle_input(e):
 	if e is InputEventMouseMotion:
-		if not page:rig.turn(e.relative.limit_length(110)*.00155)
+		if not page and walker.visible:walker.turn(e.relative.limit_length(110))
+		elif not page:rig.turn(e.relative.limit_length(110)*.00155)
 		else:hud.mouse(e.position,false)
 		return
 	if page==5 and e is InputEventMouseButton and e.pressed:
@@ -368,6 +391,19 @@ func handle_input(e):
 		elif code==KEY_F3 and page==2:menu(0)
 		return
 	var k=keys.find_key(code) if code!=-1 else PAD.find_key(pad)
+	if k=="Interact":
+		if walker.visible:
+			if walker.position.distance_to(car.position)<3.35 and not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(walker.position+Vector3.UP,car.position,1)):
+				walker.park()
+				rig.reset()
+		elif next<0 and not walker.exit_car(car):
+			tip="Stop on level ground with room beside the door"
+			fade=3.
+		return
+	if walker.visible and k=="View":
+		walker.first=not walker.first
+		return
+	if walker.visible and k not in ["Recover","Travel"]:return
 	match k:
 		"Recover":recover()
 		"View":rig.inside=not rig.inside;rig.reset()
@@ -394,8 +430,9 @@ func handle_input(e):
 func _process(dt):
 	frame+=1
 	if not page or frame==1:
-		rig.follow(dt,held("Look back"))
-		city.stream(car.position)
+		if walker.visible:walker.follow(rig)
+		else:rig.follow(dt,held("Look back"))
+		city.stream(focus())
 		fade=maxf(0,fade-dt)
 	audio.mix(car,page>0,dt)
 	if (not sim and not page) or frame%6==0:hud.queue_redraw()

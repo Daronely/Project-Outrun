@@ -35,6 +35,10 @@ func _ready():
 	rng.seed=7301
 	paint.vertex_color_use_as_albedo=true
 	paint.roughness=.38
+	paint.metallic=.16
+	paint.clearcoat_enabled=true
+	paint.clearcoat=.43
+	preload("res://src/finish.gd").grain(paint,2.,.145)
 	cube.material=paint
 	for i in 40:designs.append(models.build(i))
 	crowd.city=city
@@ -193,6 +197,12 @@ func spawn(c,initial):
 
 func reinforce():
 	var c=make_car(fleet.size(),true)
+	if police.stars>=4:
+		c.node.mass=2450
+		c.node.get_child(0).material_override=paint.duplicate()
+		c.node.get_child(0).material_override.albedo_color=Color("546a87")
+		c.cruise=34.
+		c.node.set_meta("special",true)
 	fleet.append(c)
 	spawn(c,true)
 
@@ -308,6 +318,13 @@ func plan(c):
 	var ahead=delta.dot(d)
 	if absf(delta.dot(side))<2.12 and absf(delta.y)<2.5 and ahead>0:
 		c.goal=minf(c.goal,maxf(0,(ahead-4.-c.length*.5)*.8))
+	if not c.highway:
+		for person in crowd.people:
+			if person[7]>crowd.clock:continue
+			var offset=person[8]-p
+			var distance=offset.dot(d)
+			if distance>0 and distance<30 and absf(offset.dot(side))<1.46:
+				c.goal=minf(c.goal,maxf(0,(distance-3.8)*.79))
 	var pass_slow=false
 	var yield_right=false
 	for other in fleet:

@@ -22,7 +22,7 @@ func panel(x,y,w,h,c=INK):
 	draw_rect(Rect2(x,y,w,h),c)
 
 func district():
-	var p=car.position
+	var p=game.focus()
 	if maxf(absf(p.x),absf(p.z))>1760:return "EXPRESS LOOP"
 	if p.z>1020:return "PROVING GROUNDS"
 	if p.x>1100:return "SKYLINE RIDGE"
@@ -42,6 +42,12 @@ func _draw():
 		return
 	if game.page:
 		pause_screen()
+		return
+	if game.walker.visible:
+		map()
+		panel(center.x-230,size.y-72,460,48)
+		var near=game.focus().distance_to(car.position)<3.35
+		txt(Vector2(center.x,size.y-40),"WASD    WALK       V    VIEW       "+("F    ENTER" if near else "%d m    CAR"%game.focus().distance_to(car.position)),23,AQUA,B,.5)
 		return
 	var x=size.x-288
 	var y=size.y-149
@@ -107,14 +113,14 @@ func clock(t):
 	return "%02d:%02d.%02d"%[int(t/60),int(t)%60,int(t*100)%100]
 
 func project(p):
-	return Vector2(p.x-car.position.x,p.z-car.position.z).rotated(car.rotation.y)*.27
+	return Vector2(p.x-game.focus().x,p.z-game.focus().z).rotated(game.walker.yaw if game.walker.visible else car.rotation.y)*.27
 
 func map():
 	var mid=Vector2(122,size.y-122)
 	draw_circle(mid,91,INK,true,-1,true)
 	draw_arc(mid,91,0,TAU,92,Color("cddbe579"),1.6,true)
-	if map_origin.distance_squared_to(car.position)>1600:
-		map_origin=car.position
+	if map_origin.distance_squared_to(game.focus())>1600:
+		map_origin=game.focus()
 		roads.clear()
 		for e in game.city.edges:
 			if Geometry3D.get_closest_point_to_segment(map_origin,e[0],e[1]).distance_squared_to(map_origin)<144400:roads.append(e)
@@ -151,7 +157,7 @@ func map():
 		var marker=project(game.gate.position).limit_length(80)
 		draw_dashed_line(mid,mid+marker,AQUA,2,5)
 		draw_circle(mid+marker,5,AQUA)
-	var north=Vector2.UP.rotated(car.rotation.y)
+	var north=Vector2.UP.rotated(game.walker.yaw if game.walker.visible else car.rotation.y)
 	txt(mid+north*90+Vector2(0,5),"N",16,WHITE,B,.5)
 	draw_colored_polygon([mid+Vector2(0,-12),mid+Vector2(9,9),mid+Vector2(0,5),mid+Vector2(-9,9)],ORANGE)
 
@@ -239,6 +245,7 @@ func pursuit_overlay():
 			for k in 10:points.append(Vector2(center.x+(j-2)*35,40)+Vector2.UP.rotated(k*PI/5)*(14 if k%2==0 else 6))
 			draw_colored_polygon(points,ORANGE if j<cops.stars else Color("49505c"))
 		var label="PURSUIT     %d m    /    %d m"%[cops.closest,cops.radius]
+		if cops.lost>.25:label="SEARCHING     /     %.1f s"%(8.-cops.lost)
 		if cops.arrest>0:
 			label="ARREST IN    %.1f s"%(4.-cops.arrest)
 			panel(center.x-154,83,308*cops.arrest/4.,5,ORANGE)
@@ -259,7 +266,7 @@ func atlas_pos(p):
 func pin(pos):
 	var offset=(pos-atlas_center())/atlas_scale()
 	if maxf(absf(offset.x),absf(offset.y))<=1930:
-		game.nav.set_pin(Vector3(offset.x,0,offset.y),car.position)
+		game.nav.set_pin(Vector3(offset.x,0,offset.y),game.focus())
 
 func atlas():
 	panel(0,0,size.x,size.y,Color("0c151ef9"))
@@ -276,7 +283,8 @@ func atlas():
 		draw_circle(atlas_pos(nav.marker),4,AQUA)
 	for c in game.traffic.police.units:
 		draw_circle(atlas_pos(c.node.position),game.traffic.police.radius*atlas_scale(),Color("408eff"),false,2,true)
-	var here=atlas_pos(car.position)
+	if game.walker.visible:draw_circle(atlas_pos(car.position),6,AQUA)
+	var here=atlas_pos(game.focus())
 	draw_circle(here,8,ORANGE)
 	draw_circle(here,11,WHITE,false,1.5,true)
 	var x=origin.x+half+48
@@ -288,5 +296,5 @@ func atlas():
 	txt(Vector2(x,330),"%.2f km"%(nav.distance/1000.) if nav.marker!=null else "Select a road",34,WHITE,B)
 	txt(Vector2(x,397),"LEFT CLICK    Set waypoint",19,WHITE)
 	txt(Vector2(x,427),"RIGHT CLICK    Clear",19,WHITE)
-	txt(Vector2(x,457),"N   /   ESC    Return",19,WHITE)
+	txt(Vector2(x,457),"M   /   ESC    Return",19,WHITE)
 	txt(Vector2(x,535),"FINES    $%d"%game.traffic.police.fines,20,DIM,B)

@@ -68,7 +68,7 @@ func follow(dt,behind):
 	var error=wrapf(goal-yaw,-PI,PI)
 	yaw=goal if cut else yaw+clampf(error*(1-exp(-rate*dt)),-2.8*dt,2.8*dt)
 	sway=lerpf(sway,clampf(-a.x*.019,-.2,.2),1-exp(-5*dt))
-	roll=lerpf(roll,clampf(t.basis.x.y*.22,-.027,.027),1-exp(-4*dt))
+	roll=lerpf(roll,clampf(t.basis.x.y*.22-a.x*.0018,-.049,.049),1-exp(-4*dt))
 	var rot=Basis(Vector3.UP,yaw+orbit+(PI if behind else 0.))*Basis(Vector3.RIGHT,pitch)
 	var anchor=u+Vector3.UP*.54
 	var target=6.05+k*1.52-a.z*.034
@@ -80,8 +80,8 @@ func follow(dt,behind):
 	dist=target if cut or target<dist else lerpf(dist,target,1-exp(-4.2*dt))
 	var pos=anchor+rot*Vector3(sway,1.64*minf(1,dist/4.),dist)+Vector3.UP*jolt
 	global_position=pos if cut or obstacle else global_position.lerp(pos,1-exp(-23*dt))
-	var aim=anchor+rot*Vector3(0,.03,-2.38)
+	var aim=anchor+rot*Vector3(-sway*.46,.03,-2.38-k*1.35)
 	look_at(aim)
 	rotate_object_local(Vector3.BACK,roll)
-	fov=lerpf(62,78,k)
+	fov=lerpf(fov,62+18*smoothstep(0,1,k)+minf(absf(sway)*11,2.),1-exp(-6*dt))
 	cut=false

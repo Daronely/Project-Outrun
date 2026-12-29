@@ -1,16 +1,28 @@
-# Outrun 2 • Meridian 2.4.0
+# Outrun 2 • Meridian 2.5.0
 
-[Windows launcher](https://github.com/Daronely/Project-Outrun/releases/download/v2.4.0/Meridian.exe) · [Offline ZIP](https://github.com/Daronely/Project-Outrun/releases/download/v2.4.0/Meridian-Offline.zip) · [English instructions](#english-quick-start) · [راهنمای فارسی](README.fa.md)
+[Windows launcher](https://github.com/Daronely/Project-Outrun/releases/download/v2.5.0/Meridian.exe) · [Offline ZIP](https://github.com/Daronely/Project-Outrun/releases/download/v2.5.0/Meridian-Offline.zip) · [English instructions](#english-quick-start) · [راهنمای فارسی](README.fa.md)
 
 **اول I را بزن تا موتور روشن شود.** برای دوربین کابین V را بزن و برای نگاه به عقب C را نگه دار.
 
 ![شهر و ترافیک](Launcher/preview.png)
 
+## تازه‌های نسخهٔ ۲٫۵
+
+در رانندگی آزاد، کنار خیابان توقف کن و **F** بزن. با **WASD** راه برو، با ماوس اطراف را ببین و با **V** بین نمای اول‌شخص و پشت سر جابه‌جا شو. برای سوار شدن نزدیک کوپه برگرد و **F** بزن. **M** نقشه و **Esc** منو را باز می‌کند.
+
+![نمای پیاده](Launcher/on-foot.png)
+
+برای امتحان کردن پارکینگ سه‌طبقه و مسیر مرتفع غرب شهر، از **F3** گزینهٔ **Dock parking** یا **West viaduct** را بزن. بافت آسفالت و رنگ خودروها، انتقال وزن، واکنش فرمان روی سطح لغزنده و حرکت دوربین تغییر کرده‌اند. ضربه‌های سنگین می‌توانند بدنهٔ کوپه را فرو ببرند، شیشه را بشکنند و سپر را جدا کنند. **R** خودرو را سالم به نقطهٔ امن برمی‌گرداند.
+
+آژیر هر گشت از خود ماشین شنیده می‌شود. در تعقیب شهری، گشت‌ها برای محاصره، تماس با عقب خودرو و بستن مسیر تلاش می‌کنند. با قطع دید، پلیس تا هشت ثانیه آخرین محل مشاهده را جست‌وجو می‌کند. از چهار ستاره به بالا بالگرد و نیروی ویژه هم وارد تعقیب می‌شوند.
+
+![کاتالوگ عابران شهر](Launcher/walkers.png)
+
 ## نصب و به‌روزرسانی
 
 روی ویندوز ۱۰ یا ۱۱ با درایور سازگار با OpenGL 3.3 یکی از دو فایل بالا را بگیر. لانچر را در پوشه‌ای نگه دار که بتوانی در آن فایل ذخیره کنی. برای نصب آفلاین، Extract All را بزن و پوشهٔ payload را کنار Meridian.exe نگه دار. فایل‌ها امضای دیجیتال ندارند.
 
-**اگر لانچر ۲٫۲ داری، پاک کردن بازی لازم نیست.** نسخهٔ قدیمی فقط بازی را ارتقا می‌دهد. برای دریافت قابلیت به‌روزرسانی خود لانچر، یک بار آن را ببند و Meridian.exe جدید را جایگزین کن. وقتی بازی جدید از لانچر قدیمی باز شده باشد در منوی M می‌توانی با F5 صفحهٔ دانلود مستقیم را باز کنی.
+**اگر لانچر ۲٫۲ داری، پاک کردن بازی لازم نیست.** نسخهٔ قدیمی فقط بازی را ارتقا می‌دهد. برای دریافت قابلیت به‌روزرسانی خود لانچر، یک بار آن را ببند و Meridian.exe جدید را جایگزین کن. وقتی بازی جدید از لانچر قدیمی باز شده باشد در منوی Esc می‌توانی با F5 صفحهٔ دانلود مستقیم را باز کنی.
 
 از نسخهٔ ۲٫۳ به بعد، در صورت انتشار لانچر جدید، Yes را بزن تا فایل دریافت و بررسی شود، لانچر بسته شود و نسخهٔ جدید در همان مسیر باز شود. No ارتقا را تا اجرای بعدی عقب می‌اندازد. تنظیمات و رکوردت جدا ذخیره می‌شوند. اگر موتور قبلی سالم باشد، ارتقای داده‌های بازی از ۲٫۳ حدود ۷۲۴ کیلوبایت دانلود دارد. برای اولین نصب آنلاین حدود ۳۴٫۶ مگابایت دریافت می‌شود. وقتی Ready را دیدی، Play را بزن.
 
@@ -32,7 +44,7 @@
 
 ![کوپهٔ بازیکن](Launcher/studio.png)
 
-در منوی M وارد Settings شو و Traffic را انتخاب کن. جدول تعداد پایهٔ وسایل و عابرهای اطراف بازیکن را نشان می‌دهد. همه هم‌زمان در دید دوربین نیستند. اگر بازی کند شد، اول تراکم را کم کن.
+در منوی Esc وارد Settings شو و Traffic را انتخاب کن. جدول تعداد پایهٔ وسایل و عابرهای اطراف بازیکن را نشان می‌دهد. همه هم‌زمان در دید دوربین نیستند. اگر بازی کند شد، اول تراکم را کم کن.
 
 | Traffic | وسایل نقلیه | عابر |
 |---|---:|---:|
@@ -42,7 +54,7 @@
 | High | ۸۰ | ۴۰ |
 | Very High | ۱۱۲ | ۵۸ |
 
-۳۰ مدل خودرو و ۱۰ مدل موتورسیکلت با راننده برای ترافیک طراحی شده‌اند. فعلاً فقط کوپه در اختیار بازیکن است. عابرها در پیاده‌رو راه می‌روند و فیزیک برخورد ندارند.
+۳۰ مدل خودرو و ۱۰ مدل موتورسیکلت با راننده برای ترافیک طراحی شده‌اند. فعلاً فقط کوپه در اختیار بازیکن است. عابران ۳۰ ظاهر و ۲۰ حالت دارند. هنگام برخورد خودرو، شش بخش بدن با پنج مفصل حرکت می‌کنند.
 
 ![۲۰ مدل اول](Launcher/traffic.png)
 ![۱۰ خودروی دیگر و ۱۰ موتور](Launcher/riders.png)
@@ -51,7 +63,7 @@
 
 ## نقشه و مسیریابی
 
-با **N** نقشه را باز کن. روی مقصد کلیک کن تا نزدیک‌ترین مسیر جاده‌ای انتخاب شود. با N یا Esc برگرد و خط سبز روی نقشهٔ کوچک را دنبال کن. اگر از مسیر دور شوی راه دوباره محاسبه می‌شود. در فاصلهٔ ۱۲ متری مقصد علامت پاک می‌شود. با کلیک راست یا Delete هم می‌توانی آن را پاک کنی.
+با **M** نقشه را باز کن. روی مقصد کلیک کن تا نزدیک‌ترین مسیر جاده‌ای انتخاب شود. با M یا Esc برگرد و خط سبز روی نقشهٔ کوچک را دنبال کن. اگر از مسیر دور شوی راه دوباره محاسبه می‌شود. در فاصلهٔ ۱۲ متری مقصد علامت پاک می‌شود. با کلیک راست یا Delete هم می‌توانی آن را پاک کنی.
 
 ![مسیر روی نقشه](Launcher/map.png)
 
@@ -70,9 +82,10 @@
 | W / S | گاز، ترمز و سپس دنده‌عقب در حالت خودکار |
 | A / D | فرمان |
 | Space | قفل چرخ‌های عقب. در پیچ کوتاه نگه دار و رها کن تا چسبندگی به‌تدریج برگردد |
-| M یا Esc | منوی توقف، تنظیمات، تغییر کلیدها و خروج |
+| M / F | نقشه، پیاده و سوار شدن |
+| Esc | منوی توقف، تنظیمات، تغییر کلیدها و خروج |
 | G | جابه‌جایی بین گیربکس خودکار و دستی |
-| Shift / Ctrl / Alt | دندهٔ بالاتر، دندهٔ پایین‌تر، کلاچ |
+| E / Q / Alt | دندهٔ بالاتر، دندهٔ پایین‌تر، کلاچ |
 | L / I | چراغ‌ها و استارت یا خاموش کردن موتور |
 | V / ماوس / C | تغییر دوربین، نگاه آزاد، نگاه به عقب |
 | R / T | بازگشت به آخرین محل امن و تغییر کنترل کشش |
@@ -87,7 +100,7 @@
 
 ۲. با I استارت بزن. برای استارت در دنده، Alt را نگه دار. موتور درجا حدود ۸۵۰ دور کار می‌کند.
 
-۳. Alt را نگه دار، Shift را بزن، کمی گاز بده و کلاچ را رها کن. برای دندهٔ پایین‌تر از Alt و Ctrl استفاده کن. موقع توقف کامل کلاچ بگیر تا موتور خاموش نشود. برای دنده‌عقب در توقف از N با کلاچ Ctrl را بزن و با W گاز بده.
+۳. Alt را نگه دار، E را بزن، کمی گاز بده و کلاچ را رها کن. برای دندهٔ پایین‌تر از Alt و Q استفاده کن. موقع توقف کامل کلاچ بگیر تا موتور خاموش نشود. برای دنده‌عقب در توقف از N با کلاچ Q را بزن و با W گاز بده.
 
 ۴. در حالت دستی دنده خودبه‌خود عوض نمی‌شود. نزدیک ۱۰۷ کیلومتر بر ساعت در دندهٔ دوم، هنگام نمایش SHIFT UP دنده را بالا ببر. اگر کلاچ خودکار می‌خواهی Auto clutch را روشن کن. G تو را به گیربکس خودکار برمی‌گرداند.
 
@@ -115,19 +128,19 @@
 
 Download Meridian.exe once to replace the 2.2 launcher, or extract the full offline ZIP with its payload folder. No uninstall is needed. The launcher from version 2.3 onward scales to the primary screen and asks before updating itself. Yes downloads, verifies, replaces and restarts it. No defers the update. Select window size, display and camera in Settings, then choose Save & back and Play. Windows 10/11 x64 and OpenGL 3.3 are required. The executable is unsigned.
 
-Press I to start or stop the engine. Use WASD to drive, Space for handbrake, C for rear view, V for cockpit, L for lights and M or Esc for the menu. R recovers your car. When overturned below 18 km/h, hold A or D to roll upright. F1/F2 show diagnostics, F3 travels and Enter starts the circuit. On an Xbox layout use View for ignition, Start for pause, X for clutch and shoulders for gears.
+Press I to start or stop the engine. Press F when stopped to walk and F near the car to return. V switches walking views. Use WASD to drive, Space for handbrake, C for rear view, V for cockpit, L for lights and Esc for the menu. R recovers your car. When overturned below 18 km/h, hold A or D to roll upright. F1/F2 show diagnostics, F3 travels and Enter starts the circuit. On an Xbox layout use View for ignition, Start for pause, X for clutch and shoulders for gears.
 
-G selects manual or automatic. In manual, start in neutral, hold Alt, tap Shift, add throttle and release Alt. Use Ctrl to downshift with the clutch held. Depress the clutch at a stop to avoid stalling. Shift down from neutral for reverse. Auto clutch is optional. Choose Simulation for high-speed rollover risk, Arcade for stability or Drift for extra rear slip. Throttle before ignition triggers a warning. A repeating tone signals high revs. Impacts transfer momentum between vehicles.
+G selects manual or automatic. In manual, start in neutral, hold Alt, tap E, add throttle and release Alt. Use Q to downshift with the clutch held. Depress the clutch at a stop to avoid stalling. Shift down from neutral for reverse. Auto clutch is optional. Choose Simulation for high-speed rollover risk, Arcade for stability or Drift for extra rear slip. Throttle before ignition triggers a warning. A repeating tone signals high revs. Impacts transfer momentum between vehicles.
 
-Off, Light, Medium, High and Very High target 0, 24, 48, 80 and 112 nearby vehicles and 0, 12, 24, 40 and 58 walkers. The 30 car designs and 10 motorcycles with riders are traffic models. Drivers vary their speed, turn at junctions, check gaps, yield to emergency vehicles and use the beltway. Pedestrians walk on sidewalks without ragdoll physics.
+Off, Light, Medium, High and Very High target 0, 24, 48, 80 and 112 nearby vehicles and 0, 12, 24, 40 and 58 walkers. The 30 car designs and 10 motorcycles with riders are traffic models. Drivers vary their speed, turn at junctions, check gaps, yield to emergency vehicles and use the beltway. Walkers use six-body ragdolls on impact.
 
-Press N and click a road for directions. Right click or Delete clears the waypoint. N or Esc closes the map. Follow the green line to within 12 metres of the marker.
+Press M and click a road for directions. Right click or Delete clears the waypoint. M or Esc closes the map. Follow the green line to within 12 metres of the marker.
 
 Exceed 105 km/h in town or 140 on the beltway within 100 m of a patrol to start a chase. Hitting a patrol or sustaining high speed escalates the pursuit to five stars. Watch the blue circles and listen for the siren. Leave every circle to escape. Spending four seconds under 3 km/h within 10 m of a pursuing unit records a $150 fine per star for the session.
 
 ## Verification and source
 
-The Windows 4.5.1 runtime passed 77 checks in Wine 10. The Linux simulation completed 17 gates in 219.08 seconds. Acceleration to 100 km/h took 5.51 seconds. The expressway test reached 217.04 km/h. Native Windows performance, hardware audio and controller feel remain unverified.
+The Windows 4.5.1 runtime passed 93 checks in Wine 10. The Linux simulation completed 17 gates in 221.19 seconds. Acceleration to 100 km/h took 5.51 seconds. The expressway test reached 217.04 km/h. Native Windows performance, hardware audio and controller feel remain unverified.
 
-- [Godot game and tests](https://github.com/Daronely/Project-Outrun/tree/godot-2/Godot) · [Launcher build and publishing](Launcher/README.md)
+- [Godot game and tests](https://github.com/Daronely/Project-Outrun/tree/main/Godot) · [Launcher build and publishing](Launcher/README.md)
 - [Design brief](agent.md) · [Legacy Unity](UNITY.md) · [نسخهٔ قدیمی یونیتی](UNITY.fa.md)

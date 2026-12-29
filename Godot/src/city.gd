@@ -8,7 +8,7 @@ const SITES=[
 	["Skidpan",-943,1520,-90],["Suspension",-720,1370,-90],["Launch ramp",-720,1500,-90],
 	["Wet asphalt",-720,1650,-90],["Hill climb",150,1400,-90],["West tunnel",-1540,3,90],
 	["Express loop",200,1813,-90],["Skyline ridge",1090,920,-90],["North district",3,-900,0],
-	["Hairpins",782,1010,180],["Freight yard",-1253,66,0]]
+	["Hairpins",782,1010,180],["Freight yard",-1253,66,0],["Dock parking",-1648,234,-90],["West viaduct",-1560,-910,180]]
 const ROAD=Color("454b55")
 const CHALK=Color("f1ebda")
 const YELLOW=Color("ffc15a")
@@ -34,6 +34,7 @@ func cuboid(pos:Vector3,size:Vector3,col:Color,collision=false,basis=Basis.IDENT
 	var key=Vector2i(floori(pos.x/220.),floori(pos.z/220.))
 	if not batches.has(key): batches[key]=[]
 	var transform3=Transform3D(basis.scaled_local(size),pos)
+	if recording!=null:recording.parts.append([key,batches[key].size(),transform3,col])
 	batches[key].append([transform3,col])
 	if collision:
 		var shape=BoxShape3D.new()
@@ -76,6 +77,10 @@ func street(a,b,w,margin_a,margin_b):
 	link(a,b,lanes,70 if lanes>=4 else 45)
 	a+=d*(margin_a+2)
 	b-=d*(margin_b+2)
+	if lanes==2 and posmod(roundi(a.x+a.z+b.x),3)==1:
+		for k in range(-3,4):
+			var mark=a+r*k*.9
+			stripe(mark,mark+d*2.7,.39,CHALK)
 	if lanes>=4:
 		for end in [a,b]:
 			var forward=d if end==b else -d
@@ -105,7 +110,7 @@ func street(a,b,w,margin_a,margin_b):
 
 
 func tower(p:Vector3,s:Vector3,c:Color,style:int):
-	cuboid(p,s,c,true)
+	cuboid(p,s+Vector3(.51,0,.51),c,true)
 	var y=s.y*.5
 	var dark=c.lerp(Color("193449"),.66)
 	var accent=[Color("e58549"),Color("36858e"),Color("ede1bb"),Color("b05245")][posmod(int(p.x+p.z),4)]
@@ -117,11 +122,19 @@ func tower(p:Vector3,s:Vector3,c:Color,style:int):
 			cuboid(p+Vector3(side*(s.x*.5+.17),0,t-s.z*.5),Vector3(.32,s.y,.36),c.lightened(.14))
 		for t in range(3,int(s.x),11):
 			cuboid(p+Vector3(t-s.x*.5,0,side*(s.z*.5+.17)),Vector3(.36,s.y,.32),c.lightened(.08))
-		cuboid(p+Vector3(side*(s.x*.5+.4),2.-y,0),Vector3(.85,3.8,5.),Color("233442"))
+		cuboid(p+Vector3(side*(s.x*.5+.4),2.-y,0),Vector3(.85,3.8,5.),Color("233442"),true)
 		cuboid(p+Vector3(side*(s.x*.5+.9),3.93-y,0),Vector3(1.95,.22,6.1),accent)
 	if style==1:
 		cuboid(p+Vector3.UP*(y+.72),Vector3(s.x*.73,1.44,s.z*.65),dark)
 	if style==2:
+		for side in [-1,1]:
+			var stack=p+Vector3(side*s.x*.28,y+4,side*s.z*.27)
+			cuboid(stack,Vector3(2.2,10,2.2),Color("8f5746"))
+			for band in [1,3,5]:cuboid(stack+Vector3.UP*band,Vector3(2.32,.68,2.32),CHALK)
+			for bay in range(1,4):
+				var door=p+Vector3(side*(s.x*.5+.32),2.2-y,(bay-2)*9)
+				cuboid(door,Vector3(.27,4.4,6.2),RAIL,true)
+				cuboid(door+Vector3.UP*2.35,Vector3(.91,.25,6.8),YELLOW)
 		cuboid(p+Vector3.UP*y,Vector3(s.x+1,1.15,s.z+1),dark)
 		return
 	for lev in range(4,int(s.y)-1,6 if style==1 else 4):
@@ -163,18 +176,23 @@ func block(i,j,rng):
 			var q=Vector3(edge,0,north+6+k)
 			if not industrial:
 				var seat=q+Vector3(-side*.28,.52,8)
+				prop(seat-Vector3.UP*.15,Vector3(.58,.55,1.82),42)
 				cuboid(seat,Vector3(.58,.14,1.82),Color("986747"))
 				for leg in [-1,1]:cuboid(seat+Vector3(0,-.17,.65*leg),Vector3(.47,.35,.17),RAIL)
-				cuboid(q+Vector3(.12*side,2.4,0),Vector3(.18,1.55,.79),Color("197577") if j%2 else Color("be5c38"))
+
 			if not industrial and q.z+19<south:
 				var tree=q+Vector3(-side*.65,0,17)
+				prop(tree+Vector3.UP*2.35,Vector3(.52,4.5,.52),950)
 				cuboid(tree+Vector3.UP*.29,Vector3(1.7,.34,2.4),Color("798890"))
 				cuboid(tree+Vector3.UP*1.95,Vector3(.25,3.35,.25),Color("63493b"))
 				cuboid(tree+Vector3.UP*3.58,Vector3(2.84,2.46,3.3),Color("44765a"),false,Basis(Vector3.UP,.27))
 				cuboid(tree+Vector3(.2,4.92,0),Vector3(2.18,1.56,2.48),Color("76a263"),false,Basis(Vector3.UP,-.31))
+			prop(q+Vector3.UP*3.65,Vector3(.35,7.3,.35),780 if industrial else 90)
+			if not industrial:cuboid(q+Vector3(.12*side,2.4,0),Vector3(.18,1.55,.79),Color("197577") if j%2 else Color("be5c38"))
 			cuboid(q+Vector3.UP*3.65,Vector3(.155,7.3,.155),RAIL)
 			cuboid(q+Vector3(side*1.35,7.28,0),Vector3(2.84,.18,.32),RAIL)
 			cuboid(q+Vector3(0,.56,0),Vector3(.38,1.1,.38),YELLOW)
+			recording=null
 
 var belt=Curve3D.new()
 
@@ -309,11 +327,13 @@ func _ready():
 	base.position.y=-1
 	base.material_override=StandardMaterial3D.new()
 	base.material_override.albedo_color=ROAD
+	preload("res://src/finish.gd").grain(base.material_override,.24,.31)
 	add_child(base)
 	base.create_trimesh_collision()
 	tracks()
 	highway()
 	rotary()
+	docks()
 	var rng=RandomNumberGenerator.new()
 	rng.seed=seed_value
 	for i in X.size():
@@ -328,6 +348,7 @@ func _ready():
 func stream(p,urgent=false):
 	if p.distance_squared_to(last)<900 and not urgent and buildings.is_empty():return
 	if p.distance_squared_to(last)>=900 or urgent:
+		stream_props(p)
 		last=p
 		buildings.clear()
 		for key in batches:
@@ -388,3 +409,102 @@ func rotary():
 			stripe(a-r,b-r,.18)
 			a=b
 	street(points[12],Vector3(560,0,-1390),4,6,6)
+
+# Keep distant props instanced. Only the active neighbourhood needs bodies.
+var props={}
+var active_props={}
+var recording=null
+const Debris=preload("res://src/debris.gd")
+
+func prop(center,size,weight):
+	var key=Vector2i(floori(center.x/100),floori(center.z/100))
+	if not props.has(key):props[key]=[]
+	recording={"center":center,"size":size,"weight":weight,"parts":[],"gone":false}
+	props[key].append(recording)
+
+func stream_props(p):
+	var cell=Vector2i(floori(p.x/100),floori(p.z/100))
+	for key in active_props.keys():
+		if (key-cell).length_squared()>5:
+			for n in active_props[key]:
+				if is_instance_valid(n) and n.freeze:n.queue_free()
+			active_props.erase(key)
+	for x in range(-1,2):
+		for z in range(-1,2):
+			var key=cell+Vector2i(x,z)
+			if not props.has(key) or active_props.has(key):continue
+			active_props[key]=[]
+			for a in props[key]:
+				if a.gone:continue
+				var n=Debris.body(self,Transform3D(Basis.IDENTITY,a.center),a.size,a.weight,Vector3.ZERO,0)
+				n.freeze=true
+				n.collision_layer=1
+				n.set_meta("breakable",break_prop.bind(n,a))
+				active_props[key].append(n)
+
+func break_prop(velocity,n,a):
+	if a.gone or not is_instance_valid(n):return
+	if velocity.length()<(12 if a.weight>500 else 4):return
+	a.gone=true
+	n.remove_meta("breakable")
+	for part in a.parts:
+		var hidden=Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO),Vector3.ZERO)
+		if cells.has(part[0]):cells[part[0]].multimesh.set_instance_transform(part[1],hidden)
+		else:batches[part[0]][part[1]][0]=hidden
+		Debris.block(n,part[2],part[3])
+	n.freeze=false
+	n.collision_layer=16
+	n.linear_velocity=velocity.limit_length(22)*(.22 if a.weight>500 else .68)+Vector3.UP*2
+	n.angular_velocity=Vector3.UP.cross(velocity).limit_length(3)
+	get_tree().create_timer(12,false).timeout.connect(n.queue_free)
+
+func docks():
+	# One-way ramps alternate sides. Open ends provide space to turn around.
+	var concrete=Color("858e98")
+	for level in 3:
+		var y=level*4.
+		for x in [-1620,-1520]:
+			cuboid(Vector3(x,y-.19,234),Vector3(32,.38,56),concrete,true)
+		cuboid(Vector3(-1570,y-.19,234),Vector3(68,.38,27),concrete,true)
+		for side in [-1,1]:
+			var z=234+side*21
+			var start=Vector3(-1570-side*34,y,z)
+			var end=Vector3(-1570+side*34,y+4,z)
+			if level<2 and side==(1 if level==0 else -1):
+				ribbon([start,end],7)
+				cuboid((start+end)*.5+Vector3(0,.54,side*7),Vector3(68,.95,.27),YELLOW,true,Basis(Vector3.BACK,side*.0587))
+			elif level==0 or (level==2 and side==1):cuboid(Vector3(-1570,y-.19,z),Vector3(68,.38,14),concrete,true)
+			for i in 12:
+				var p=Vector3(-1595+i*4.5,y,234+side*6)
+				stripe(p,p+Vector3(0,0,side*6),.105,CHALK,.025)
+			for i in 7:
+				var p=Vector3(-1627+i*19,y,234+side*28)
+				if level<2:cuboid(p+Vector3.UP*2,Vector3(.66,4,.66),concrete,true)
+				if level or i>1:cuboid(p+Vector3.UP*.44,Vector3(19,.88,.32),RAIL,true)
+		if level:
+			for side in [-1,1]:cuboid(Vector3(-1570+side*66,y+.48,234),Vector3(.32,.96,56),RAIL,true)
+	# A covered service road runs beneath the elevated west bypass.
+	var path=[]
+	for i in 101:
+		var t=i/100.
+		path.append(Vector3(-1560+60*sin(t*TAU),10*pow(sin(t*PI),2),-910+910*t))
+	ribbon(path,6,true)
+	for z in [-550,-245]:
+		var a=Vector3(-1370,0,z)
+		var b=Vector3(-1710,0,z)
+		stripe(a,b,.2,YELLOW)
+		cuboid(b+Vector3(51,5.5,0),Vector3(102,.65,19),concrete,true)
+		for side in [-1,1]:
+			cuboid(b+Vector3(51,2.7,side*9),Vector3(102,5.4,.6),concrete,true)
+			for i in 9:cuboid(b+Vector3(i*12,4.9,side*8.6),Vector3(4,.25,.3),YELLOW)
+	street(Vector3(-1370,0,-910),path[0],6,6,6)
+	# Terraced rock outcrops flank the ridge without blocking the road.
+	for j in 145:
+		var t=j/144.
+		var z=920-2310*t
+		if absf(z)<45:continue
+		for side in [-1,1]:
+			var x=1400+184*sin(t*PI*6)+side*(72+12*sin(j))
+			var h=15+33*pow(sin(j*.127),2)
+			cuboid(Vector3(x,h*.5,z),Vector3(53,h,26),Color("797774").lightened(.16*sin(j)),true,Basis(Vector3.UP,j*.13))
+			cuboid(Vector3(x,h,z),Vector3(45,1.3,25),Color("596e51"),false,Basis(Vector3.UP,j*.13))

@@ -128,7 +128,16 @@ func main() {
 		select {
 		case e := <-finished:
 			if e != nil {
-				notice("Meridian could not start. Check your connection and free space, or extract the full offline ZIP and open Meridian.exe.\n\n" + e.Error())
+				message := "Meridian could not start. Check your connection and disk space or extract the full offline ZIP. Choose Retry to check the files again.\n\n" + e.Error()
+				answer, _, _ := box.Call(hwnd, uintptr(unsafe.Pointer(str(message))), uintptr(unsafe.Pointer(str("Meridian  /  Startup"))), 0x15)
+				if answer == 4 {
+					last = state{}
+					ready = false
+					current = state{title: "Checking files again", percent: -1}
+					invalidate.Call(hwnd, 0, 0)
+					go func() { finished <- l.start() }()
+					continue
+				}
 			}
 			return
 		case s := <-changes:

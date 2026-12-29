@@ -75,12 +75,13 @@ func _ready():
 	angular_damp_mode=DAMP_MODE_REPLACE
 	linear_damp=0
 	angular_damp=.18
+	max_contacts_reported=8
 	collision_layer=2
 	collision_mask=5
 	ray.collision_mask=1
 	physics_material_override=PhysicsMaterial.new()
 	physics_material_override.friction=.32
-	collider(Vector3(1.81,.49,4.36),Vector3(0,.01,0))
+	collider(Vector3(1.92,.49,4.56),Vector3(0,.01,0))
 	collider(Vector3(1.45,.56,1.91),Vector3(0,.53,.18))
 	shell=preload("res://src/coupe.gd").new()
 	add_child(shell)
@@ -93,6 +94,7 @@ func collider(size:Vector3,pos:Vector3):
 	add_child(c)
 
 func spawn(pos:Vector3,yaw:float):
+	shell.repair()
 	global_transform=Transform3D(Basis(Vector3.UP,yaw),pos+Vector3.UP*.58)
 	linear_velocity=Vector3.ZERO
 	angular_velocity=Vector3.ZERO
@@ -147,10 +149,16 @@ func _physics_process(dt):
 		var lateral=linear_velocity.dot(global_basis.x)
 		apply_central_force(-global_basis.x*mass*clampf(lateral*1.65,-4,4))
 		apply_torque(-global_basis.y*angular_velocity.y*1450.)
+	var road_grip=1.-.28*(float(ice[0])+float(ice[1]))
+	if contact>=2 and basis.y.y>.5:
+		var lateral_g=clampf(accel.x/9.81,-1.45,1.45)
+		var slide=smoothstep(.15,.55,absf(linear_velocity.dot(global_basis.x))/maxf(5,linear_velocity.length()))
+		var transfer=mass*9.81*(.072+.94*slide*smoothstep(65,132,kmh))
+		apply_torque(global_basis.z*(lateral_g*transfer-245*angular_velocity.dot(global_basis.z)))
 	var authority=3.0+32./(1+pow(kmh/48,2)) if steering_assist else 35.
 	var correction=0.
 	if (counter or arcade) and speed>6: correction=clampf(atan2(linear_velocity.dot(global_basis.x),speed)*.32,-.22,.22)
-	rack=move_toward(rack,deg_to_rad(steer*authority)+correction,dt*3.2)
+	rack=move_toward(rack,deg_to_rad(steer*authority*road_grip)+correction,dt*3.2)
 	contact=0
 	# Stage one samples all four contact patches before coupling the axle springs.
 	for i in 4:
@@ -228,3 +236,16 @@ func _physics_process(dt):
 	if contact: apply_central_force(-fwd*clampf(speed,-1,1)*198)
 	physics_us=Time.get_ticks_usec()-start
 	shell.sync(self)
+
+func _integrate_forces(state):
+	for i in state.get_contact_count():
+		var normal=state.get_contact_local_normal(i)
+		if normal.y>.75:continue
+		var impulse=state.get_contact_impulse(i).length()/mass
+		var speed_in=absf((last-state.get_contact_collider_velocity_at_position(i)).dot(normal))
+		var severity=maxf(impulse,speed_in)
+		if severity<4.2:continue
+		var node=state.get_contact_collider_object(i)
+		if node and node.has_meta("breakable"):
+			node.get_meta("breakable").call_deferred(last)
+		shell.dent.call_deferred(state.transform.affine_inverse()*state.get_contact_local_position(i),severity)

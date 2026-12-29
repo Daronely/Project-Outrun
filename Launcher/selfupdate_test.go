@@ -10,6 +10,9 @@ import (
 )
 
 func TestLauncherUpgrade(t *testing.T) {
+	previousVersion := launcherVersion
+	launcherVersion = "2.4.0"
+	t.Cleanup(func() { launcherVersion = previousVersion })
 	dir := t.TempDir()
 	self := filepath.Join(dir, "Meridian.exe")
 	old := []byte("MZold")

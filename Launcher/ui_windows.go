@@ -204,7 +204,7 @@ func windowProc(hwnd, msg, w, l uintptr) uintptr {
 	}
 	paintText(dc, 92, 336, 26, 800, white, label)
 	paintText(dc, 261, 340, 19, 700, white, "SETTINGS")
-	paintText(dc, 38, 434, 16, 500, muted, "I    Ignition       V    Camera       N    Map       M    Menu")
+	paintText(dc, 38, 434, 16, 500, muted, "I  Ignition    F  Walk    V  View    M  Map    Esc  Menu")
 	paintText(dc, 712, 434, 15, 600, muted, "01    /    MERIDIAN    GT")
 	return 0
 }

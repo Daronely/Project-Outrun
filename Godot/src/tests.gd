@@ -33,13 +33,28 @@ func press(code):
 
 func run():
 	await stage(0)
+	press(KEY_F)
+	await ticks(3)
+	verify(root.walker.visible,"exit via F")
+	press(KEY_V)
+	verify(root.walker.first,"first person walk")
+	var from=root.walker.position
+	for i in 12:
+		root.walker.walk(.01,Vector2.UP)
+		await ticks(1)
+	verify(root.walker.position.distance_to(from)>.12,"walking moves capsule")
+	press(KEY_F)
+	verify(not root.walker.visible,"enter via F")
+	car.hand=false
+	car.brake=0
+	verify(root.keys["Gear up"]==KEY_E and root.keys["Gear down"]==KEY_Q and root.keys.Clutch==KEY_ALT,"manual bindings")
 	verify(root.city.network_ok,"connected graph",root.city.nodes.size())
 	verify(car.contact==4 and absf(car.position.y-.51)<.04,"stationary suspension",car.position)
-	press(KEY_M)
+	press(KEY_ESCAPE)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	verify(root.page==1 and root.audio.music.playing,"M opens menu and starts music")
-	press(KEY_M)
+	verify(root.page==1 and root.audio.music.playing,"Esc opens menu and starts music")
+	press(KEY_ESCAPE)
 	verify(root.page==0 and not car.box.running,"resume with motor audio off")
 	car.gas=1
 	await ticks(100)
@@ -59,7 +74,7 @@ func run():
 	press(KEY_L)
 	press(KEY_G)
 	verify(car.box.manual,"G selects manual")
-	press(KEY_SHIFT)
+	press(KEY_E)
 	verify(car.box.gear==0,"clutch required")
 	car.box.select(1,0,true)
 	await ticks(80)
@@ -188,6 +203,16 @@ func run():
 	await ticks(80)
 	verify(lead.node.position.distance_to(before)>2,"moving patrol")
 	verify(absf(lead.angle)>.001,"wheels rotate")
+	verify(traffic.crowd.catalog.size()==30 and traffic.crowd.STATES.size()==20,"pedestrian catalog")
+	var victim=traffic.crowd.people[0]
+	var before_falls=traffic.crowd.falls
+	var probe=Node3D.new()
+	add_child(probe)
+	probe.global_position=victim[8]
+	traffic.crowd.collide(probe,Vector3.RIGHT*12,.04)
+	probe.queue_free()
+	verify(traffic.crowd.falls>before_falls,"pedestrian impact triggers ragdoll")
+	verify(traffic.crowd.get_child(-1).get_child_count()==11,"six bodies and five joints")
 	verify(traffic.crowd.first_pose!=walker,"walker animation")
 	verify(traffic.fleet.filter(func(c):return c.active and c.node.position.distance_to(car.position)<110).size()>12,"very high local coverage")
 	traffic.level=1
@@ -227,6 +252,7 @@ func run():
 	verify(cops.stars==5,"wanted cap")
 	car.kmh=0
 	cops.step(2.)
+	verify(cops.airborne.visible,"air support")
 	verify(cops.arrest>1 and cops.stars==5,"arrest countdown")
 	verify(traffic.fleet.size()>traffic.limit,"dispatch backup")
 	cops.step(2.1)
@@ -240,8 +266,8 @@ func run():
 	traffic.level=0
 	traffic.rebuild()
 	verify(traffic.fleet.is_empty() and traffic.signals.is_empty(),"clear traffic")
-	press(KEY_N)
-	verify(root.page==5 and get_tree().paused,"N opens map")
+	press(KEY_M)
+	verify(root.page==5 and get_tree().paused,"M opens map")
 	root.hud.pin(root.hud.atlas_pos(Vector3(-780,0,-1031)))
 	verify(root.nav.path.size()>4 and root.nav.distance>1100,"snapped street route",root.nav.distance)
 	var start=root.nav.path[0]
@@ -249,7 +275,7 @@ func run():
 	verify(root.nav.path[0].distance_to(start)>100,"navigation reroute")
 	root.nav.update(root.nav.marker)
 	verify(root.nav.marker==null,"waypoint arrival")
-	press(KEY_N)
+	press(KEY_M)
 	verify(root.page==0 and not get_tree().paused,"map closes")
 	var stock=car.arcade
 	root.menu(3)
@@ -270,6 +296,36 @@ func run():
 	await ticks(120)
 	verify(car.kmh>4 and car.box.gear==1,"manual launch without automatic shift",car.kmh)
 	await advanced()
+	await stage(1)
+	car.spawn(Vector3(-1500,0,1210),0.)
+	await ticks(60)
+	car.linear_velocity=Vector3.FORWARD*31
+	car.wheel_speed.fill(31./car.R)
+	await ticks(48)
+	verify(car.position.z>1203.3 and not car.shell.glass.visible,"wall stops car and glass breaks",car.position)
+	verify(not car.shell.bumpers[-1].visible and car.shell.panels[0].mesh!=car.shell.original[0],"detached front bumper and localized dent")
+	await stage(0)
+	verify(car.shell.glass.visible and car.shell.bumpers[-1].visible,"recover restores body")
+	var found=false
+	for key in root.city.active_props:
+		for n in root.city.active_props[key]:
+			if n.mass!=90 or n.position.distance_to(car.position)>90:continue
+			var target=n.position*Vector3(1,0,1)
+			car.spawn(target+Vector3.BACK*5,0.)
+			await ticks(40)
+			car.linear_velocity=Vector3.FORWARD*18
+			car.wheel_speed.fill(18./car.R)
+			await ticks(40)
+			verify(not n.freeze,"pole breaks away",target)
+			found=true
+			break
+		if found:break
+	verify(found,"nearby breakable props")
+	await stage(14)
+	verify(car.contact==4,"dock parking spawn")
+	await stage(15)
+	verify(car.contact==4,"viaduct spawn")
+
 	root.stats=true
 	root.debug=true
 	await ticks(2)
@@ -352,7 +408,7 @@ func advanced():
 	traffic.police.immunity=0
 	traffic.police.escalate(1)
 	await ticks(90)
-	verify(unit.chasing and unit.node.position.z<113 and root.audio.siren.volume_db>-40,"chase closes with audible siren",unit.node.position)
+	verify(unit.chasing and unit.node.position.z<113 and unit.has("speaker") and unit.speaker.get_parent()==unit.node and unit.speaker.playing,"chase closes with audible siren",unit.node.position)
 	traffic.level=0
 	await stage(1)
 	car.linear_velocity=Vector3.RIGHT*49

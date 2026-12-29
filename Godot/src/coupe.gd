@@ -33,6 +33,7 @@ func material(color:Color):
 		m.metallic=.27 if color==paint else .06
 		if color==paint:
 			m.clearcoat_enabled=true
+			preload("res://src/finish.gd").grain(m,3.,.13)
 			m.clearcoat=.62
 		m.cull_mode=BaseMaterial3D.CULL_DISABLED
 		materials[color]=m
@@ -114,6 +115,7 @@ func bodywork():
 		prev=ring
 	st.generate_normals()
 	roof.append(shape(self,st.commit(),Vector3.ZERO,paint))
+	panels.append(roof[0])
 	for side in [-1,1]:
 		for z in [-1.30,1.40]:
 			var arch=SurfaceTool.new()
@@ -134,8 +136,8 @@ func _ready():
 	# Glasshouse, crown and sculpted front and rear fascias.
 	roof.append(loft([[-1.098,.298,.36,.778,.704],[-.61,.305,.667,.772,.675],[-.29,.31,.802,.741,.621],[.09,.312,.855,.74,.62],[.49,.317,.842,.753,.626],[.83,.327,.764,.768,.65],[1.28,.343,.524,.793,.707],[1.62,.354,.392,.811,.734]],Color("173247")))
 	loft([[-.31,.79,.812,.628,.57],[-.13,.822,.855,.657,.577],[.22,.846,.872,.665,.575],[.51,.823,.859,.66,.575],[.78,.758,.795,.67,.61]],paint)
-	loft([[-2.26,-.165,.17,.779,.655],[-2.107,-.186,.20,.824,.733],[-1.85,-.167,.229,.842,.776]],paint)
-	loft([[1.852,-.156,.289,.867,.793],[2.12,-.184,.331,.87,.802],[2.24,-.151,.303,.811,.747]],paint)
+	bumpers[-1]=loft([[-2.26,-.165,.17,.779,.655],[-2.107,-.186,.20,.824,.733],[-1.85,-.167,.229,.842,.776]],paint)
+	bumpers[1]=loft([[1.852,-.156,.289,.867,.793],[2.12,-.184,.331,.87,.802],[2.24,-.151,.303,.811,.747]],paint)
 	loft([[2.13,-.11,.19,.852,.802],[2.26,-.13,.199,.82,.778],[2.276,-.092,.18,.772,.735]],rubber)
 	cube(self,Vector3(0,.224,2.246),Vector3(1.59,.104,.041),black)
 	loft([[1.96,.367,.391,.823,.787],[2.139,.342,.394,.852,.808],[2.212,.369,.412,.83,.814]],black)
@@ -144,6 +146,11 @@ func _ready():
 	cube(self,Vector3(0,-.146,-2.236),Vector3(1.64,.045,.147),rubber)
 	for k in range(-6,7):
 		cube(self,Vector3(k*.079,-.036,-2.296),Vector3(.013,.127,.014),Color("354050"))
+	glass=roof[1]
+	panels.append_array(bumpers.values())
+	for panel in panels:original.append(panel.mesh)
+	lever=cube(self,Vector3(0,.22,-.16),Vector3(.04,.19,.04),black)
+	cube(lever,Vector3(0,.1,0),Vector3(.068,.063,.068),paint)
 	lamp_mat.albedo_color=Color("ff2520")
 	lamp_mat.emission_enabled=true
 	lamp_mat.emission=Color("ff1804")
@@ -284,6 +291,9 @@ func sync(c):
 		rims[i].position=c.HUBS[i]-Vector3.UP*(c.REST-c.travel[i])
 		rims[i].basis=Basis(Vector3.UP,-c.rack if i<2 else 0)*Basis(Vector3.RIGHT,-c.spin[i])
 	steer.rotation.z=-c.rack*8
+	hit_delay=maxf(0,hit_delay-get_physics_process_delta_time())
+	lever.rotation.x=lerpf(lever.rotation.x,0. if c.box.gear==0 else (.32 if c.box.gear%2==0 else -.32),.15)
+	lever.rotation.z=lerpf(lever.rotation.z,clampf((c.box.gear-3)*-.08,-.24,.24),.15)
 	if interior:
 		var gear="R" if c.box.gear<0 else ("N" if c.box.gear==0 else str(c.box.gear))
 		var reading="%03d   %s   %04d"%[c.kmh,gear,c.box.rpm] if c.box.running else "OFF"
@@ -309,3 +319,59 @@ func cockpit(active):
 	for part in roof:
 		part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if active else GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	for part in inside_parts:part.visible=active
+
+const Debris=preload("res://src/debris.gd")
+var panels=[]
+var original=[]
+var bumpers={}
+var glass
+var lever
+var hit_delay=0.
+
+func repair():
+	for i in panels.size():
+		panels[i].mesh=original[i]
+		panels[i].show()
+	if glass:glass.show()
+	hit_delay=0.
+
+func dent(point,severity):
+	if severity<4.2 or hit_delay>0:return
+	hit_delay=.18
+	var intrusion=clampf(severity*.017,.07,.45)
+	var inward=-Vector3(point.x,-.14,point.z).normalized()
+	for panel in panels:
+		if not panel.visible:continue
+		var arrays=panel.mesh.surface_get_arrays(0)
+		var vertices=arrays[Mesh.ARRAY_VERTEX]
+		var touched=false
+		for i in vertices.size():
+			var v=vertices[i]
+			var weight=1.-smoothstep(.12,1.3,v.distance_to(point))
+			if weight<=0:continue
+			touched=true
+			vertices[i]+=weight*intrusion*(inward+Vector3.UP*sin(v.z*21+v.x*15)*.29)
+		if touched:
+			arrays[Mesh.ARRAY_VERTEX]=vertices
+			var mesh=ArrayMesh.new()
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+			panel.mesh=mesh
+	var world=get_tree().current_scene
+	var vel=get_parent().linear_velocity*.52
+	if severity>11 and glass.visible:
+		glass.hide()
+		for i in 16:
+			var size=Vector3(.09,.025,randf_range(.04,.16))
+			var pose=Transform3D(global_basis,to_global(Vector3(randf_range(-.74,.74),.63,randf_range(-.84,1.1))))
+			var shard=Debris.body(world,pose,size,.05,vel+Vector3(randf_range(-4,4),3,randf_range(-5,5)),4.)
+			Debris.block(shard,pose.scaled_local(size),Color("8abdcf"))
+	if severity>15 and absf(point.z)>1.35:
+		var side=signi(roundi(point.z))
+		var panel=bumpers[side]
+		if panel.visible:
+			var pose=Transform3D(global_basis,to_global(Vector3(0,0,side*2.15)))
+			var bumper=Debris.body(world,pose,Vector3(1.65,.32,.32),12.,vel+global_basis*Vector3(1,2,side*3))
+			var copy=panel.duplicate()
+			bumper.add_child(copy)
+			copy.global_transform=global_transform
+			panel.hide()

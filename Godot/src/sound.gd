@@ -50,7 +50,10 @@ func _ready():
 	warning=voice(3)
 	warning.stream.loop_mode=AudioStreamWAV.LOOP_DISABLED
 	warning.stop()
-	siren=voice(4)
+	var source=voice(4)
+	siren=source.stream
+	source.stop()
+	source.queue_free()
 func mix(car,menu,dt):
 	if music.stream==null:return
 	blend=move_toward(blend,1. if menu else 0.,dt*4.)
@@ -68,9 +71,24 @@ func mix(car,menu,dt):
 		warning.pitch_scale=1. if high else .52
 		warning.play()
 		beep_clock=.31 if high else .86
-	var proximity=clampf(1.-police.closest/police.radius,0,1) if police.stars else 0.
-	siren.pitch_scale=.88+proximity*.25
-	siren.volume_db=linear_to_db(maxf(.0001,v*proximity*.74))
+	for unit in police.traffic.fleet:
+		if not unit.bar:continue
+		if not unit.has("speaker"):
+			if not unit.chasing:continue
+			unit.speaker=AudioStreamPlayer3D.new()
+			unit.node.add_child(unit.speaker)
+			unit.speaker.position.y=1.5
+			unit.speaker.stream=siren
+			unit.speaker.unit_size=18
+			unit.speaker.max_distance=270
+			unit.speaker.max_db=-3
+			unit.speaker.doppler_tracking=AudioStreamPlayer3D.DOPPLER_TRACKING_PHYSICS_STEP
+			unit.speaker.pitch_scale=.94+.025*(unit.id%7)
+		var speaker=unit.speaker
+		if unit.chasing and unit.active:
+			if not speaker.playing:speaker.play()
+			speaker.volume_db=linear_to_db(maxf(.0001,v*.86/sqrt(maxi(1,police.units.size()))))
+		else:speaker.stop()
 	motor.pitch_scale=lerpf(motor.pitch_scale,maxf(.42,car.box.rpm/1740),1-exp(-27*dt))
 	motor.volume_db=linear_to_db(maxf(.0001,v*(.16+.26*car.box.gas))) if car.box.running else -80
 	scrub=move_toward(scrub,1. if car.squeal>.14 else 0.,dt*(1.9 if car.squeal>.14 else 7.))

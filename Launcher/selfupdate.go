@@ -13,7 +13,7 @@ import (
 )
 
 // Independent from the content pack. GitHub publishers control both channels.
-var launcherVersion = "2.4.0"
+var launcherVersion = "2.5.0"
 
 const launcherFeed = "meridian-data/launcher.txt"
 const maxLauncher = 16 << 20
