@@ -16,6 +16,9 @@ var keys=BIND.duplicate()
 var safe
 var safe_yaw=0.
 var next=-1
+var finish_time=0.
+var cycle=0
+const CYCLES=["90 min","180 min","Fixed day","Fixed night","20 min"]
 var timer=0.
 var record=0.
 var gate=Node3D.new()
@@ -39,11 +42,13 @@ func _ready():
 	get_tree().auto_accept_quit=false
 	car.process_mode=Node.PROCESS_MODE_PAUSABLE
 	Engine.max_fps=144
+	get_viewport().use_occlusion_culling=DisplayServer.get_name()!="headless"
 	sim="test" in args or "smoke" in args or "lap" in args
 	if not sim:cfg.load("user://meridian.cfg")
 	designer_start=not sim and args.has("self-update") and not cfg.has_section_key("character","done")
 	for i in walker.look.size():
 		walker.look[i]=clampi(cfg.get_value("character",walker.OPTIONS[i],walker.look[i]),0,walker.SIZES[i]-1)
+	cycle=clampi(cfg.get_value("config","cycle",0),0,4)
 	weather=clampi(cfg.get_value("config","weather",0),0,2)
 	if cfg.has_section_key("keys","Motor audio"):
 		cfg.set_value("keys","Ignition",cfg.get_value("keys","Motor audio"))
@@ -182,6 +187,7 @@ func _ready():
 	if "night" in args:solar_time=.77
 	if "race" in args:start_race()
 	if "pause" in args:menu(1)
+	if OS.has_feature("editor") and "settings" in args:menu(3)
 	if OS.has_feature("editor") and "atlas" in args:
 		nav.set_pin(Vector3(-744,0,-1035),car.position)
 		menu(5)
@@ -201,6 +207,7 @@ func quality():
 	city.stream(car.position,true)
 
 func save():
+	cfg.set_value("config","cycle",cycle)
 	cfg.set_value("config","weather",weather)
 	for i in walker.look.size():cfg.set_value("character",walker.OPTIONS[i],walker.look[i])
 	for k in keys: cfg.set_value("keys",k,keys[k])
@@ -230,6 +237,7 @@ func menu(n):
 	if not page:save()
 
 func travel(i,race=false):
+	finish_time=0.
 	traffic.enabled=not race and i not in range(1,8)
 	var loc=city.SITES[i]
 	next=-1
@@ -246,9 +254,16 @@ func focus():
 	return walker.position if walker.visible else car.position
 
 func recover():
+	var wanted=traffic.police.stars
+	var armed=traffic.police.violent
 	walker.park()
 	car.spawn(safe,safe_yaw)
 	traffic.rebuild()
+	if wanted:
+		traffic.police.escalate(wanted)
+		traffic.police.violent=armed
+		traffic.police.recovery_grace=6.
+		traffic.reinforce()
 	city.stream(safe,true)
 	rig.reset()
 
@@ -265,6 +280,10 @@ func move_gate():
 		if record==0 or timer<record:
 			record=timer
 			save()
+		next=-1
+		finish_time=6.
+		traffic.enabled=true
+		traffic.rebuild()
 		return
 	gate.show()
 	var d=city.ROUTE[next]-city.ROUTE[next-1] if next else Vector3.FORWARD
@@ -280,6 +299,13 @@ func _physics_process(dt):
 		if walker.position.y< -5:recover()
 		if nav.marker!=null:nav.update(focus())
 		return
+	if car.bike and car.crash_velocity.length_squared()>0 and next<0:
+		var impulse=car.crash_velocity
+		car.crash_velocity=Vector3.ZERO
+		if walker.exit_car(car):
+			if not is_instance_valid(walker.trunk):walker.tumble(impulse.normalized()*maxf(8.,impulse.length()))
+			car.shell.cockpit(true)
+			return
 	if not sim:
 		var stick=Input.get_joy_axis(0,JOY_AXIS_LEFT_X)
 		var axis=float(held("Right"))-float(held("Left"))
@@ -310,7 +336,7 @@ func entries():
 	match page:
 		1:return ["Resume","Start / restart circuit","Free drive","Fast travel","Settings","Controls","Quit"]
 		2:return city.SITES.map(func(s):return s[0])
-		3:return ["Traction control     "+toggle(car.tcs),"Anti-lock brakes     "+toggle(car.abs_on),"Countersteer     "+toggle(car.counter),"Speed steering     "+toggle(car.steering_assist),"Auto clutch     "+toggle(car.box.auto_clutch),"Graphics     "+("HIGH" if city.quality else "LOW"),"Driving audio     %d%%"%roundi(audio.volume*100),"Cabin FOV     %d"%rig.cockpit_fov,"Fullscreen     "+toggle(DisplayServer.window_get_mode()==3),"Music     %d%%"%roundi(audio.music_level*100),"Camera     "+rig.MODES[rig.response],"Traffic     "+traffic.LEVELS[traffic.level],"Driving     "+car.MODES[car.mode],"Gearbox     "+("Manual" if car.box.manual else "Automatic"),"Character","Weather     "+["Clear","Rain","Fog"][weather],"Radio folder","Back"]
+		3:return ["Character   /   Edit driver","Day length     "+CYCLES[cycle],"Traction control     "+toggle(car.tcs),"Anti-lock brakes     "+toggle(car.abs_on),"Countersteer     "+toggle(car.counter),"Speed steering     "+toggle(car.steering_assist),"Auto clutch     "+toggle(car.box.auto_clutch),"Graphics     "+("HIGH" if city.quality else "LOW"),"Driving audio     %d%%"%roundi(audio.volume*100),"Cabin FOV     %d"%rig.cockpit_fov,"Fullscreen     "+toggle(DisplayServer.window_get_mode()==3),"Music     %d%%"%roundi(audio.music_level*100),"Camera     "+rig.MODES[rig.response],"Traffic     "+traffic.LEVELS[traffic.level],"Driving     "+car.MODES[car.mode],"Gearbox     "+("Manual" if car.box.manual else "Automatic") ,"Weather     "+["Clear","Rain","Fog"][weather],"Radio folder","Back"]
 		6:
 			var options=[]
 			for i in walker.look.size():options.append(walker.OPTIONS[i]+"     "+str(walker.look[i]+1))
@@ -321,6 +347,15 @@ func entries():
 func toggle(b):return "ON" if b else "OFF"
 
 func choose(i):
+	if page==3:
+		if i==0:menu(6);return
+		if i==1:
+			cycle=(cycle+1)%5
+			lighting_clock=1.
+			save()
+			return
+		if i<16:i-=2
+		else:i-=1
 	if traffic.police.stars and ((page==1 and i in [1,2,3]) or (page==3 and i==11)):return
 	match page:
 		1:
@@ -351,7 +386,6 @@ func choose(i):
 					traffic.rebuild()
 				12:car.mode=(car.mode+1)%3
 				13:change_gearbox()
-				14:menu(6)
 				15:weather=(weather+1)%3;lighting_clock=1.
 				16:OS.shell_open(ProjectSettings.globalize_path("user://Radio"))
 				17:menu(1)
@@ -449,7 +483,7 @@ func handle_input(e):
 		if code==KEY_H:
 			audio.effect(4)
 			traffic.crowd.alarm(car.position,17.)
-		if code in [KEY_Z,KEY_X,KEY_J]:
+		if not car.bike and code in [KEY_Z,KEY_X,KEY_J]:
 			var choice={KEY_Z:-1,KEY_X:1,KEY_J:2}[code]
 			signal_mode=0 if signal_mode==choice else choice
 	if code==KEY_F4 and not walker.visible and next<0:
@@ -505,10 +539,11 @@ func handle_input(e):
 				car.box.select(car.box.gear+(1 if k=="Gear up" else -1),car.speed,pedal)
 		"Circuit":start_race()
 
-var solar_time=.38
+var solar_time=.28
 var lighting_clock=1.
 func daylight(dt):
-	solar_time=fmod(solar_time+dt/1200.,1.)
+	if cycle in [2,3]:solar_time=.25 if cycle==2 else .75
+	else:solar_time=fmod(solar_time+dt/[5400.,10800.,1.,1.,1200.][cycle],1.)
 	lighting_clock+=dt
 	if lighting_clock<.2:return
 	lighting_clock=0.
@@ -544,6 +579,7 @@ func _process(dt):
 	frame+=1
 	if not page or frame==1:
 		daylight(dt)
+		finish_time=maxf(0.,finish_time-dt)
 		if walker.visible:walker.follow(rig)
 		else:rig.follow(dt,held("Look back"))
 		city.stream(focus())

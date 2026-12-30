@@ -30,10 +30,14 @@ PASS acceleration in city  48.1760547637939
 PASS cockpit
 PASS cockpit keeps exterior shadows
 PASS timing gate  0.53
+PASS finish restores free drive and keeps result
+PASS driver editor first in Settings
+PASS driver editor opens from Settings
+PASS fixed daylight
 PASS 0 to 100 km/h seconds  5.51
 PASS emergency braking metres  38.9449462890625
 PASS reverse  -8.38746070861816
-PASS steering reversals  (-1441.697, 0.510008, 1298.323)
+PASS steering reversals  (-1393.221, 0.508261, 1302.526)
 PASS handbrake turn  -1.67999267578125
 PASS rear lock
 PASS regained road contact
@@ -62,6 +66,7 @@ PASS walker animation
 PASS very high local coverage
 PASS red signal braking  3.63318042491699
 PASS green signal release  12.0
+PASS stalled lane reverses into free space
 PASS turn speed on green  6.7
 PASS patrol yields to stopped player
 PASS patrol detects speeding
@@ -71,6 +76,8 @@ PASS air support
 PASS arrest countdown
 PASS dispatch backup
 PASS arrest fine
+PASS slow chase cannot bank speeding time
+PASS close patrol blocked by wall cannot arrest
 PASS leave pursuit radius
 PASS clear traffic
 PASS M opens map
@@ -87,12 +94,12 @@ PASS highway flow
 PASS curved intersection turn  (1.0, 0.0, 0.0)
 PASS yield to approaching patrol
 PASS safe lane change
-PASS two-body collision  [10.97536277771, 9.73872089385986]
-PASS chase closes with audible siren  (0.822724, 0.0, 112.2559)
+PASS two-body collision  [11.0877313613892, 2.55950164794922]
+PASS chase closes with audible siren  (0.624447, 0.0, 110.5059)
 PASS high speed snap rollover  -0.9790905714035
 PASS rev chime
 PASS engine-off chime
-PASS wall stops car and glass breaks  (-1500.231, 0.493323, 1203.652)
+PASS wall stops car and glass breaks  (-1499.095, 0.512023, 1203.718)
 PASS detached front bumper and localized dent
 PASS recover restores body
 PASS pole breaks away  (-12.85, 0.0, 17.6)
@@ -125,13 +132,13 @@ PASS traffic stops before walker
 PASS walk to bike before mounting
 PASS mount traffic motorcycle  (-2.0, 0.510085, 74.0)
 PASS bike cockpit has one rider view
-PASS motorcycle accelerates  42.402481842041
+PASS motorcycle accelerates  11.7875696182251
 PASS close punch
 PASS pistol hit
 PASS enter stopped fastback
 PASS borrowed body excludes stock bumpers
 PASS retain original fastback dimensions
-PASS cycle all 34 street shells
+PASS cycle all 40 street shells
 PASS solid ground after vehicle swaps
 PASS custom face cycles
 PASS drive dock ramp 1  (-1530.956, 4.507947, 255.0)
@@ -148,12 +155,18 @@ PASS two wheel turn 38  [33.1459373474121, 0.93636107444763]
 PASS two wheel turn 39  [31.8426876068115, 0.93851667642593]
 PASS rider ejected and bike retained
 PASS traffic glazing shatters
+PASS driver hit stops vehicle after glass breaks
+PASS traffic bike impact ejects rider
+PASS patrol outside interaction range
+PASS patrol selectable
 PASS patrol targets walker after gunfire
 PASS recovery cannot clear pursuit
 PASS officer disables armed suspect
+PASS officer hit and reinforcement delay
 PASS civilian danger response
 PASS localized head impulse
 PASS dispatch ambulance
 PASS wet asphalt
 PASS fog
+PASS automatic recovery preserves pursuit
 Failures: 0

@@ -27,6 +27,69 @@ var paint=StandardMaterial3D.new()
 var cube=BoxMesh.new()
 var models=preload("res://src/models.gd").new()
 var designs=[]
+var windows={}
+func separate_glass(id):
+	var arrays=designs[id].surface_get_arrays(0)
+	var glass_indices=PackedInt32Array()
+	var body_indices=PackedInt32Array()
+	for i in arrays[Mesh.ARRAY_VERTEX].size():
+		if arrays[Mesh.ARRAY_COLOR][i].to_html(false)==models.GLASS.to_html(false):glass_indices.append(i)
+		else:body_indices.append(i)
+	var frame=ArrayMesh.new()
+	arrays[Mesh.ARRAY_INDEX]=body_indices
+	frame.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	smashed[id]=frame
+	arrays[Mesh.ARRAY_INDEX]=glass_indices
+	var glass=ArrayMesh.new()
+	glass.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	var tint=StandardMaterial3D.new()
+	tint.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	tint.albedo_color=Color(.13,.25,.32,.38)
+	tint.roughness=.13
+	glass.surface_set_material(0,tint)
+	windows[id]=glass
+
+var cells={}
+var planning=false
+func cell(p):
+	return Vector2i(floori(p.x/64.),floori(p.z/64.))
+
+func index_fleet():
+	cells.clear()
+	for c in fleet:
+		if not c.active:continue
+		var key=cell(c.node.position)
+		if not cells.has(key):cells[key]=[]
+		cells[key].append(c)
+
+func local_fleet(p):
+	if not planning:return fleet
+	var key=cell(p)
+	var result=[]
+	for x in range(-1,2):
+		for z in range(-1,2):result.append_array(cells.get(key+Vector2i(x,z),[]))
+	return result
+
+func unstick(c):
+	if c.highway or c.cool>0 or c.speed>.6:return
+	var p=c.node.position
+	var tail=p-c.dir*(c.length*.5+2.)
+	for other in local_fleet(p):
+		if other.id!=c.id and other.active and tail.distance_to(other.node.position)<other.length*.5+1.5:return
+	if tail.distance_to(player.position)<4 or tail.distance_to(get_parent().focus())<3:return
+	for person in crowd.people:
+		if tail.distance_to(person[8])<2.8:return
+	var ray=PhysicsRayQueryParameters3D.create(p+Vector3.UP*.66,tail+Vector3.UP*.66,17)
+	if get_world_3d().direct_space_state.intersect_ray(ray):return
+	c.reverse_time=.85+.07*(c.id%5)
+	c.stopped=0.
+	c.cool=4.5
+	c.speed=0.
+	if c.turn==null and c.lane==c.offset:
+		c.cool=0.
+		change_lane(c,c.offset<3)
+		c.cool=4.5
+
 
 var red=Color("ff3825")
 var green=Color("38ffc0")
@@ -78,6 +141,7 @@ func make_car(i,patrol=false):
 	car.collision_mask=7
 	var body=MeshInstance3D.new()
 	body.mesh=designs[model]
+	body.visibility_range_end=310.
 	body.material_override=paint
 	paint.cull_mode=BaseMaterial3D.CULL_DISABLED
 	car.add_child(body)
@@ -88,6 +152,7 @@ func make_car(i,patrol=false):
 	for j in [11,12]:
 		var axle=MeshInstance3D.new()
 		axle.mesh=models.axle(model)
+		axle.visibility_range_end=160.
 		axle.material_override=paint
 		axle.position=Vector3(0,spec[10],spec[3]*spec[j])
 		car.add_child(axle)
@@ -95,6 +160,29 @@ func make_car(i,patrol=false):
 	shape.shape.size=Vector3(spec[2],spec[5],spec[3])
 	shape.position.y=spec[5]*.5
 	car.add_child(shape)
+	if model<30:
+		if not windows.has(model):separate_glass(model)
+		body.mesh=smashed[model]
+		var glass=MeshInstance3D.new()
+		glass.mesh=windows[model]
+		glass.name="Window"
+		glass.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		car.add_child(glass)
+		var driver=Node3D.new()
+		driver.name="Driver"
+		car.add_child(driver)
+		driver.position=Vector3(-spec[2]*.215,lerpf(spec[4],spec[5],.53),spec[7]*spec[3]+.36)
+		for j in 2:
+			var part=MeshInstance3D.new()
+			part.mesh=SphereMesh.new()
+			part.mesh.radial_segments=8
+			part.mesh.rings=4
+			part.scale=Vector3(.28,.136,.26) if j==0 else Vector3(.49,.209,.28)
+			part.position.y=-.23*j
+			part.material_override=StandardMaterial3D.new()
+			part.material_override.albedo_color=Color("c89069") if j==0 else (Color("173158") if model==0 else Color("486475"))
+			part.visibility_range_end=60.
+			driver.add_child(part)
 	var bar=null
 	if model in [0,20]:
 		bar=MeshInstance3D.new()
@@ -168,29 +256,34 @@ func bullet(hit,aim):
 		if node.to_local(hit.position).y>.7:eject(c,aim)
 		return
 	if c.bar:police.impact()
-	if c.broken:return
 	var spec=models.SPECS[c.model]
+	var local=node.to_local(hit.position)
+	var seat=Vector3(-spec[2]*.215,lerpf(spec[4],spec[5],.53),spec[7]*spec[3]+.36)
+	var near=Geometry3D.get_closest_point_to_segment(seat,local,node.basis.inverse()*aim*12.+local)
+	if local.y>=spec[4]-.14 and not c.empty and near.distance_to(seat)<.31:
+		c.empty=true
+		c.goal=0.
+		c.speed=0.
+		c.chasing=false
+		c.node.get_node("Driver").hide()
+		if c.bar:police.escalate(2)
+	if c.broken:return
 	if node.to_local(hit.position).y<spec[4]-.14:return
 	c.broken=true
-	if not smashed.has(c.model):
-		var arrays=designs[c.model].surface_get_arrays(0)
-		var opaque=PackedInt32Array()
-		for i in arrays[Mesh.ARRAY_VERTEX].size():
-			if arrays[Mesh.ARRAY_COLOR][i].to_html(false)!=models.GLASS.to_html(false):opaque.append(i)
-		arrays[Mesh.ARRAY_INDEX]=opaque
-		var mesh=ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
-		smashed[c.model]=mesh
-	node.get_child(0).mesh=smashed[c.model]
+	node.get_node('Window').hide()
 	for i in 7:
 		var chip=crowd.Debris.body(self,Transform3D(Basis.IDENTITY,hit.position-aim*.13),Vector3(.048,.014,.061),.04,Vector3(randf_range(-2,2),1.6,randf_range(-2,2)),1.6)
 		chip.collision_layer=0
 		crowd.Debris.block(chip,chip.global_transform.scaled_local(Vector3(.048,.014,.061)),Color("96bfd8"))
 
 func activate(c,q,vel):
+	c.reverse_time=0.
 	c.empty=false
 	c.broken=false
-	c.node.get_child(0).mesh=designs[c.model]
+	if c.model<30:
+		c.node.get_node('Driver').show()
+		c.node.get_node('Window').show()
+	else:c.node.get_child(0).mesh=designs[c.model]
 	c.node.transform=Transform3D(Basis.looking_at(c.dir),q)
 	c.node.reset_physics_interpolation()
 	c.node.collision_layer=4
@@ -262,6 +355,12 @@ func spawn(c,initial):
 		return
 
 func reinforce():
+	for i in range(limit,fleet.size()):
+		var reserve=fleet[i]
+		if not reserve.active or (not reserve.chasing and reserve.node.position.distance_squared_to(get_parent().focus())>22500):
+			spawn(reserve,true)
+			return
+	if fleet.size()>=limit+7:return
 	var c=make_car(fleet.size(),true)
 	if police.stars>=4:
 		c.node.mass=2450
@@ -400,7 +499,7 @@ func plan(c):
 	var blocked=false
 	var clearance=INF
 	var yield_right=false
-	for other in fleet:
+	for other in local_fleet(p):
 		if other.id==c.id or not other.active:continue
 		var gap=other.node.position-p
 		if gap.length_squared()>3600:continue
@@ -417,6 +516,8 @@ func plan(c):
 		if space<24 and other.speed<c.cruise*.85:pass_slow=true
 		clearance=minf(space,clearance)
 		if space<2:blocked=true
+	if blocked and c.stopped>3.1+(c.id%7)*.29 and (c.turn!=null or c.goal>0 or phase(d.z!=0)<10.):
+		unstick(c)
 	if blocked and c.stopped>2 and remain>24:
 		change_lane(c,c.lane<3)
 		if c.lane!=c.offset and clearance>.2:c.goal=maxf(c.goal,.75)
@@ -426,6 +527,12 @@ func plan(c):
 		elif c.style>1 and rng.randf()<.008:change_lane(c,c.lane<3)
 
 func travel(c,dt):
+	if c.reverse_time>0:
+		c.reverse_time-=dt
+		c.goal=0.
+		if c.turn!=null:c.turn[3]=maxf(0,c.turn[3]-1.5*dt/c.turn[4])
+		else:c.node.position-=c.dir*dt*1.5
+		if c.reverse_time<=0:c.goal=1.
 	c.stopped=c.stopped+dt if c.speed<.6 else 0.
 	c.speed=move_toward(c.speed,c.goal,dt*(3.3*c.style if c.goal>c.speed else 10.))
 	var dist=c.speed*dt
@@ -454,6 +561,10 @@ func travel(c,dt):
 
 func impact(c):
 	if c.wreck>0:return
+	if c.model>=30 and not c.empty:
+		var momentum=c.speed
+		eject(c,c.dir*maxf(1.,momentum*.29))
+		c.speed=momentum
 	c.wreck=7.
 	crowd.alarm(c.node.position,23.)
 	if emergency_time<=0 and not c.rescue:
@@ -493,13 +604,14 @@ func _physics_process(dt):
 	var focus=get_parent().focus()
 	if tick%4==0:crowd.step(dt*4,focus)
 	police.step(dt)
+	index_fleet()
 	emergency_time=maxf(0,emergency_time-dt)
 	if emergency_time<=0 and responder!=null:
 		if responder.active and responder.wreck<=0:spawn(responder,false)
 		responder=null
 	for c in fleet:
 		if not c.active:
-			if tick%180==c.id:spawn(c,false)
+			if c.id<limit and tick%180==c.id:spawn(c,false)
 			continue
 		var p=c.node.position
 		var delta=player.position-p
@@ -520,7 +632,16 @@ func _physics_process(dt):
 				police.impact()
 				c.reported=true
 			if c.wreck<=0:
-				if delta.length()<24:c.wreck=1.
+				if p.distance_to(focus)<24:
+					if c.node.linear_velocity.length()<.8 and c.node.basis.y.y>.75:
+						c.node.freeze=true
+						c.node.contact_monitor=false
+						c.empty=true
+						c.chasing=false
+						c.speed=0.
+						c.goal=0.
+						if c.model<30:c.node.get_node("Driver").hide()
+					else:c.wreck=1.
 				else:
 					c.reported=false
 					spawn(c,false)
@@ -533,7 +654,7 @@ func _physics_process(dt):
 		if c.rescue:c.rescue.material_override.albedo_color=red if tick%58<29 else Color.WHITE
 		c.cool-=dt
 		var walker=get_parent().walker
-		if c.get("reserved",false) or c.empty:continue
+		if c.get('reserved',false) or c.empty:continue
 		if walker.visible:
 			var offset=walker.position-p
 			var distance=offset.dot(c.dir)
@@ -550,7 +671,11 @@ func _physics_process(dt):
 		elif c.chasing and not c.highway:
 			police.pursue(c,dt)
 		else:
-			if tick%10==c.id%10:plan(c)
+			var period=10 if p.distance_squared_to(focus)<14400 or c.chasing else 25
+			if tick%period==c.id%period:
+				planning=true
+				plan(c)
+				planning=false
 			if c.chasing:
 				if delta.dot(c.dir)<-10:
 					c.sign=-c.sign

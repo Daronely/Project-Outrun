@@ -45,8 +45,14 @@ func patch(t,z,w,h,color):
 	marks.set_instance_color(count,color)
 	count+=1
 
-func vehicle(t,w,l,y,night,turn,wet,blink):
+func vehicle(t,w,l,y,night,turn,wet,blink,model=-1):
 	patch(t,0,w*1.35,l*1.18,Color(0,0,0,.78))
+	if w<1.:
+		if night:
+			lens(t,Vector3(0,.40 if model==33 else y+.13,-.61),Vector3(.158,.106,.085),Color("e6f7ff"))
+			lens(t,Vector3(0,y,.622),Vector3(.176,.064,.062),Color("ff3936"))
+			patch(t,-l*.5-1.6,1.52,4.,Color(.73,.85,1.,.16))
+		return
 	for s in [-1,1]:
 		var x=w*s*.337
 		if night:
@@ -72,13 +78,13 @@ func _process(_dt):
 		var turn=signf(c.lane-c.offset)
 		if c.turn!=null:turn=signf(c.turn[5].dot(c.dir.cross(Vector3.UP)))
 		if c.empty or c.rescue:turn=2
-		vehicle(c.node.get_global_transform_interpolated(),spec[2],spec[3],spec[4]*.74,game.was_dark,turn,wet,blink)
+		vehicle(c.node.get_global_transform_interpolated(),spec[2],spec[3],spec[4]*(1. if c.model>=30 else .74),game.was_dark,turn,wet,blink,c.model)
 	var car=game.car
 	if car.contact and car.basis.y.y>.95:
 		var t=car.get_global_transform_interpolated()
 		t.origin.y-=.51
 		var s=car.get_child(0).shape.size
-		vehicle(t,s.x,s.z,.63,car.shell.lit,game.signal_mode,wet,blink)
+		vehicle(t,s.x,s.z,game.traffic.models.SPECS[car.borrowed][4] if car.bike else .63,car.shell.lit,game.signal_mode,wet,blink,car.borrowed)
 	if game.walker.visible and game.walker.is_on_floor():patch(game.walker.global_transform,0,.88,.71,Color(0,0,0,.84))
 	for person in game.traffic.crowd.people:
 		if person[7]<=game.traffic.crowd.clock and person[8].distance_squared_to(center)<4900:

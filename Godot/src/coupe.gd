@@ -251,8 +251,8 @@ func _ready():
 		beam.light_color=Color("e2efff")
 		if s<0:lamps.append(beam)
 		else:beam.queue_free()
-		cube(self,Vector3(s*.919,.17,.48),Vector3(.033,.039,.19),black)
-		cube(self,Vector3(s*.943,-.184,0),Vector3(.024,.022,1.76),paint)
+
+
 		cube(self,Vector3(s*.64,.367,2.038),Vector3(.065,.052,.11),black)
 		for j in 3:
 			var led=cube(self,Vector3(s*(.393+.157*j),.23,2.267),Vector3(.151,.046,.039),Color.RED)
@@ -261,7 +261,10 @@ func _ready():
 		cube(self,Vector3(s*.375,.27,.54),Vector3(.56,.78,.15),black).rotation.x=.13
 		cube(self,Vector3(s*.38,.602,.56),Vector3(.308,.235,.18),rubber)
 		cube(self,Vector3(s*.915,.196,.424),Vector3(.032,.032,.191),metal)
-		cube(self,Vector3(s*.944,.082,.752),Vector3(.037,.129,.367),rubber).rotation.x=.20
+		# A continuous inset rocker follows the bottom edge of the door.
+		cube(self,Vector3(s*.909,-.126,.04),Vector3(.025,.034,1.79),paint)
+		cube(self,Vector3(s*.91,-.153,.04),Vector3(.022,.012,1.79),metal)
+		cube(self,Vector3(s*.844,.388,-.64),Vector3(.177,.048,.075),black).rotation.z=s*.48
 		outside_parts.append(cube(self,Vector3(s*.951,.473,-.635),Vector3(.188,.026,.097),paint))
 		for j in 4:
 			cube(self,Vector3(s*(.55+j*.061),.071,2.273),Vector3(.039,.042,.035),Color("343a42"))
@@ -269,7 +272,7 @@ func _ready():
 	set_lights(false)
 	cube(self,Vector3(0,.031,2.282),Vector3(.442,.108,.028),Color("c0c6c1"))
 	var plate=Label3D.new()
-	plate.text="MD  •  280"
+	plate.text="MD  •  290"
 	plate.font_size=42
 	plate.pixel_size=.00168
 	plate.modulate=Color("16222d")
@@ -299,7 +302,7 @@ func _ready():
 	for side in [-1,1]:
 		cube(self,Vector3(side*.795,.195,2.255),Vector3(.028,.115,.042),black).material_override=lamp_mat
 		cube(self,Vector3(side*.899,.032,2.078),Vector3(.032,.119,.27),rubber)
-		cube(self,Vector3(side*.94,-.103,-.42),Vector3(.035,.104,.68),black).rotation.x=.075
+
 		cube(self,Vector3(side*.445,.34,-1.23),Vector3(.17,.016,.41),black).rotation.x=-.05
 		cube(self,Vector3(side*.74,-.146,2.231),Vector3(.3,.027,.12),paint)
 	cube(self,Vector3(0,-.116,2.257),Vector3(.84,.038,.086),metal)
@@ -323,6 +326,9 @@ func _ready():
 		var spec=builder.SPECS[model]
 		for child in get_children():
 			if child not in rims+inside_parts+lamps:child.hide()
+		if model in [0,20]:
+			for side in [-1,1]:
+				cube(self,Vector3(side*.292,spec[5]-.405,(spec[7]+spec[8])*spec[3]*.5),Vector3(.57,.118,.24),Color("e32b38") if side<0 else Color("328bfa"))
 		var arrays=builder.build(model).surface_get_arrays(0)
 		var vertices=arrays[Mesh.ARRAY_VERTEX]
 		var scale_body=Vector3.ONE if c.borrowed>=0 else Vector3(1.91/spec[2],1.,4.46/spec[3])
@@ -384,7 +390,15 @@ func open_door(side):
 		cube(door,Vector3(0,.19,.56),Vector3(.097,.082,1.1),black)
 		cube(door,Vector3(0,.11,.953),Vector3(.12,.032,.17),metal)
 	if door.has_meta("motion"):door.get_meta("motion").kill()
-	door.position=Vector3(side*get_parent().get_child(0).shape.size.x*.487,.077,-.69)
+	var car=get_parent()
+	var dims=car.get_child(0).shape.size
+	door.scale=Vector3.ONE
+	door.position=Vector3(side*dims.x*.487,.077,-.69)
+	if car.variant:
+		var spec=preload("res://src/models.gd").SPECS[car.profile[4]]
+		var height=spec[4]-spec[10]*.72
+		door.position=Vector3(side*dims.x*.496,spec[4]-.51-height*.5,spec[7]*dims.z-.08)
+		door.scale=Vector3(1.,height/.59,clampf(dims.z*.235,.82,1.32)/1.14)
 	door.show()
 	var motion=create_tween()
 	door.set_meta("motion",motion)

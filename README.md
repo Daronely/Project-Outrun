@@ -1,12 +1,23 @@
-# Outrun 2 • Meridian 2.8.0
+# Outrun 2 • Meridian 2.9.0
 
-[Windows launcher](https://github.com/Daronely/Project-Outrun/releases/download/v2.8.0/Meridian.exe) · [Offline ZIP](https://github.com/Daronely/Project-Outrun/releases/download/v2.8.0/Meridian-Offline.zip) · [English instructions](#english-quick-start) · [راهنمای فارسی](README.fa.md)
+[Windows launcher](https://github.com/Daronely/Project-Outrun/releases/download/v2.9.0/Meridian.exe) · [Offline ZIP](https://github.com/Daronely/Project-Outrun/releases/download/v2.9.0/Meridian-Offline.zip) · [English instructions](#english-quick-start) · [راهنمای فارسی](README.fa.md)
 
 **اول I را بزن تا موتور روشن شود.** برای دوربین کابین V را بزن و برای نگاه به عقب C را نگه دار.
 
 ![شهر و ترافیک](Launcher/preview.png)
 
-## تازه‌های نسخهٔ ۲٫۸
+## تازه‌های نسخهٔ ۲٫۹
+
+- در **Esc → Settings** اولین ردیف **Character** است. ردیف **Day length** را برای چرخهٔ ۹۰، ۱۸۰ یا ۲۰ دقیقه‌ای، روز ثابت یا شب ثابت انتخاب کن.
+- بعد از آخرین دروازه، رکورد نمایش داده می‌شود و ترافیک برمی‌گردد. برای تعویض خودرو در حالت توقف **F4** و برای پیاده شدن **F** را بزن.
+- کنار در خودروی متوقف **F** را بزن. خودروی پلیس و وسایل سنگین هم قابل انتخاب‌اند. شتاب و نوع انتقال قدرت به مدل بستگی دارد. روی موتور راهنما غیرفعال است.
+- برای بلند شدن و دویدن از حالت نشسته **Shift** را نگه دار. برخورد شدید با موتور می‌تواند راکب را به زمین بیندازد.
+- بازیابی خودکار تعقیب را حفظ می‌کند. افزایش ستاره بابت سرعت به بیش از ۱۸ ثانیه رانندگی پیوسته بالای ۱۲۵ کیلومتر بر ساعت در دید پلیس نیاز دارد. واحد نزدیک برای دستگیری باید تو را ببیند.
+- در ترافیک متوقف، راننده پس از بررسی فضای پشت سر دنده‌عقب می‌گیرد. راه‌یابی و تصمیم‌گیری خودروهای دور با هزینهٔ کمتری انجام می‌شود.
+
+![تنظیمات بازی](Launcher/in-game-settings.png)
+
+## امکانات شهر
 
 **ساخت شخصیت** در اولین اجرای بازی از لانچر، Character را می‌بینی. روی ردیف‌ها کلیک کن یا با جهت‌ها و Enter چهره، جثه، قد، رنگ پوست، لباس و مو را عوض کن. پیش‌نمایش سه‌بعدی همان مدل پیاده را نشان می‌دهد. Drive تغییرات را ذخیره می‌کند. بعداً در Esc و Settings دوباره Character را انتخاب کن.
 
@@ -42,7 +53,7 @@
 
 **سوار شدن در خیابان** — کنار یک ماشین یا موتور متوقف در فاصلهٔ کمتر از ۴٫۶ متر F را بزن. شخصیت تا کنار وسیله راه می‌رود و برای ماشین در را باز می‌کند. با حرکت دستی می‌توانی نزدیک شدن را لغو کنی. اگر مسیر کناری مسدود است از سمت دیگر امتحان کن. با I استارت بزن.
 
-از بین مدل‌های ترافیک، ۲۴ خودرو و هر ۱۰ موتور قابل استفاده‌اند. گشت، آمبولانس، اتوبوس، مینی‌بوس و دو کامیون سنگین مستثنا هستند. بازی فقط یک وسیلهٔ فعال برای بازیکن نگه می‌دارد. انتخاب خیابانی جای ماشین قبلی را در صحنه می‌گیرد و برای اجرای بعدی ذخیره نمی‌شود. خودروها کابین مشترک دارند. موتورها کمک تعادل فعال دارند.
+هر ۳۰ مدل خودروی ترافیک و ۱۰ مدل موتور قابل استفاده‌اند. بازی فقط یک وسیلهٔ فعال برای بازیکن نگه می‌دارد. انتخاب خیابانی جای ماشین قبلی را در صحنه می‌گیرد و برای اجرای بعدی ذخیره نمی‌شود. خودروها کابین مشترک دارند. موتورها کمک تعادل فعال دارند.
 
 **پیاده‌روی** — دوربین سوم‌شخص را در توقف مستقل بچرخان. برای رفتن روی جدول کوتاه مستقیم راه برو. V نمای اول‌شخص را هنگام سوار و پیاده شدن حفظ می‌کند. دویدن به سمت دیوار معمولاً باعث افتادن نمی‌شود. در ضربهٔ شدید یا خروج با سرعت، بدن با ده قسمت و نه مفصل حرکت می‌کند. لکه روی سطح زمین قرار می‌گیرد و طی حدود ۲۰ ثانیه محو می‌شود.
 
@@ -56,7 +67,7 @@
 
 ![کابین و آینه‌های زنده](Launcher/cockpit.png)
 
-با **V** وارد کابین شو و با **I** استارت بزن. آینه‌ها تصویر زنده دارند. پشت‌آمپر، نقشهٔ داشبورد و حرکت دست راست روی دنده با رانندگی هماهنگ شده‌اند. نور محیط در چرخهٔ ۲۰ دقیقه‌ای تغییر می‌کند و چراغ‌ها در تاریکی روشن می‌شوند. عدد گوشهٔ بالا سمت راست نرخ فریم همان دستگاه است.
+با **V** وارد کابین شو و با **I** استارت بزن. آینه‌ها تصویر زنده دارند. پشت‌آمپر، نقشهٔ داشبورد و حرکت دست راست روی دنده با رانندگی هماهنگ شده‌اند. نور محیط در چرخهٔ پیش‌فرض ۹۰ دقیقه‌ای تغییر می‌کند و چراغ‌ها در تاریکی روشن می‌شوند. عدد گوشهٔ بالا سمت راست نرخ فریم همان دستگاه است.
 
 در رانندگی آزاد، هنگام توقف **F4** بین ده خودرو با وزن، گشتاور و نوع انتقال قدرت متفاوت جابه‌جا می‌شود. انتخاب ذخیره می‌شود. این خودروها از قالب مشترک کابین با رنگ، تودوزی، فرمان و دریچه‌های متفاوت استفاده می‌کنند.
 
@@ -82,17 +93,17 @@
 
 **اگر لانچر ۲٫۲ داری، پاک کردن بازی لازم نیست.** نسخهٔ قدیمی فقط بازی را ارتقا می‌دهد. برای دریافت قابلیت به‌روزرسانی خود لانچر، یک بار آن را ببند و Meridian.exe جدید را جایگزین کن. وقتی بازی جدید از لانچر قدیمی باز شده باشد در منوی Esc می‌توانی با F5 صفحهٔ دانلود مستقیم را باز کنی.
 
-از نسخهٔ ۲٫۳ به بعد، در صورت انتشار لانچر جدید، Yes را بزن تا فایل دریافت و بررسی شود، لانچر بسته شود و نسخهٔ جدید در همان مسیر باز شود. No ارتقا را تا اجرای بعدی عقب می‌اندازد. تنظیمات و رکوردت جدا ذخیره می‌شوند. اگر موتور قبلی سالم باشد، ارتقای داده‌های بازی از ۲٫۷ حدود ۲٫۹ مگابایت دانلود دارد. برای اولین نصب آنلاین حدود ۳۶٫۸ مگابایت دریافت می‌شود. وقتی Ready را دیدی، Play را بزن.
+از نسخهٔ ۲٫۳ به بعد، در صورت انتشار لانچر جدید، Yes را بزن تا فایل دریافت و بررسی شود، لانچر بسته شود و نسخهٔ جدید در همان مسیر باز شود. No ارتقا را تا اجرای بعدی عقب می‌اندازد. تنظیمات و رکوردت جدا ذخیره می‌شوند. اگر موتور قبلی سالم باشد، ارتقای داده‌های بازی از ۲٫۸ حدود ۲٫۹ مگابایت دانلود دارد. برای اولین نصب آنلاین حدود ۳۶٫۸ مگابایت دریافت می‌شود. وقتی Ready را دیدی، Play را بزن.
 
 ![لانچر متناسب با صفحه‌نمایش](Launcher/launcher.png)
 
 ## تنظیمات پیش از ورود
 
-روی Settings و سپس هر ردیف کلیک کن. با بالا و پایین بین ردیف‌ها و با چپ و راست بین گزینه‌ها جابه‌جا شو. Save & back یا Esc انتخاب‌ها را ذخیره می‌کند.
+روی Settings و سپس هر ردیف کلیک کن. با بالا و پایین بین ردیف‌ها و با چپ و راست بین گزینه‌ها جابه‌جا شو. Save and return یا Esc انتخاب‌ها را ذخیره می‌کند.
 
 - **Display** شامل پنجره‌ای، تمام‌صفحه و پنجرهٔ بزرگ‌شده است. برای حالت تمام‌صفحه اندازهٔ نمایشگر استفاده می‌شود.
-- **Window size** یکی از شش اندازهٔ ۱۲۸۰×۷۲۰ تا ۳۸۴۰×۲۱۶۰ را انتخاب می‌کند و بازی را به حالت پنجره‌ای می‌برد.
-- **Start view** نمای تعقیبی یا داخل کابین را تعیین می‌کند. در **Camera follow** حالت Smooth نرم‌تر، Balanced متعادل و Sport سریع‌تر است. انتخاب لانچر در شروع هر اجرا اعمال می‌شود.
+- **Resolution** یکی از شش اندازهٔ ۱۲۸۰×۷۲۰ تا ۳۸۴۰×۲۱۶۰ را انتخاب می‌کند و بازی را به حالت پنجره‌ای می‌برد.
+- **Start view** نمای تعقیبی یا داخل کابین را تعیین می‌کند. در **Camera** حالت Smooth نرم‌تر، Balanced متعادل و Sport سریع‌تر است. انتخاب لانچر در شروع هر اجرا اعمال می‌شود.
 
 ![تنظیمات پیش از اجرا](Launcher/settings.png)
 
@@ -131,7 +142,7 @@
 
 هنگام تعقیب، حاشیهٔ تصویر قرمز و آبی می‌شود و با نزدیک شدن پلیس آژیر بلندتر می‌شود. برای فرار از همهٔ دایره‌های آبی نقشهٔ کوچک خارج شو. شعاع هر دایره با تعداد ستاره‌ها از ۱۷۳ تا ۲۴۵ متر تغییر می‌کند.
 
-اگر در فاصلهٔ کمتر از ۱۰ متر از گشت چهار ثانیه زیر ۳ کیلومتر بر ساعت بمانی، شمارش معکوس تمام می‌شود و تعقیب با ثبت ۱۵۰ دلار جریمه برای هر ستاره پایان می‌یابد. جمع جریمه‌های همان جلسه در نقشه دیده می‌شود. فعلاً زندان، توقیف خودرو و پرداخت پول در بازی وجود ندارد.
+اگر در فاصلهٔ کمتر از ۱۰ متر و در دید همان گشت چهار ثانیه زیر ۳ کیلومتر بر ساعت بمانی، شمارش معکوس تمام می‌شود و تعقیب با ثبت ۱۵۰ دلار جریمه برای هر ستاره پایان می‌یابد. جمع جریمه‌های همان جلسه در نقشه دیده می‌شود. فعلاً زندان، توقیف خودرو و پرداخت پول در بازی وجود ندارد.
 
 ## رانندگی
 
@@ -185,26 +196,26 @@
 
 ## English quick start
 
-Choose a face, build, height, complexion, jacket and hair at first launch. Reopen Character in Settings. Select Weather for rain, reduced grip, wipers or fog. Use H for the horn, Z and X for indicators and J for hazards. Settings → Radio folder accepts up to ten local MP3 or Ogg Vorbis files in name order. Restart after adding tracks. The limits are 24 MB per file and 120 MB total.
+Choose a face, build, height, complexion, jacket and hair at first launch. Character is first in Settings. Day length defaults to 90 minutes and includes fixed day and fixed night. Finishing the circuit automatically restores free drive and traffic. Select Weather for rain, reduced grip, wipers or fog. Use H for the horn, Z and X for car indicators and J for car hazards. Settings → Radio folder accepts up to ten local MP3 or Ogg Vorbis files in name order. Restart after adding tracks. The limits are 24 MB per file and 120 MB total.
 
 F3 → Dock parking starts at the P1 ramp. Drive straight to P2, then take two left turns to the second ramp. Street vehicles retain their exterior dimensions. Motorcycles use two independent contact points, assisted balance and individual tuning. On foot, a nearby patrol responds to shooting and can pursue and incapacitate the player. Recovery and travel are disabled during a chase.
 
 
-Download Meridian.exe once to replace the 2.2 launcher, or extract the full offline ZIP with its payload folder. No uninstall is needed. The launcher from version 2.3 onward scales to the primary screen and asks before updating itself. Yes downloads, verifies, replaces and restarts it. No defers the update. Select window size, display and camera in Settings, then choose Save & back and Play. Windows 10/11 x64 and OpenGL 3.3 are required. The executable is unsigned.
+Download Meridian.exe once to replace the 2.2 launcher, or extract the full offline ZIP with its payload folder. No uninstall is needed. The launcher from version 2.3 onward scales to the primary screen and asks before updating itself. Yes downloads, verifies, replaces and restarts it. No defers the update. Select window size, display and camera in Settings, then choose Save and return and Play. Windows 10/11 x64 and OpenGL 3.3 are required. The executable is unsigned.
 
 Press I to start or stop the engine. Press F to exit or re-enter nearby. A moving exit triggers a tumble. Use Shift to run, C or Ctrl to crouch and Space to jump. F4 cycles ten vehicles at rest in free drive. V switches walking views. Use WASD to drive, Space for handbrake, C for rear view, V for cockpit, L for lights and Esc for the menu. B recovers your car. R cycles two instrumental tracks and silence. On foot scroll to switch between fists and pistol, then click to attack. When overturned below 18 km/h, hold A or D to roll upright. F1/F2 show diagnostics, F3 travels and Enter starts the circuit. On an Xbox layout use View for ignition, Start for pause, X for clutch and shoulders for gears.
 
 G selects manual or automatic. In manual, start in neutral, hold Alt, tap E, add throttle and release Alt. Use Q to downshift with the clutch held. Depress the clutch at a stop to avoid stalling. Shift down from neutral for reverse. Auto clutch is optional. Choose Simulation for high-speed rollover risk, Arcade for stability or Drift for extra rear slip. Throttle before ignition triggers a warning. A repeating tone signals high revs. Impacts transfer momentum between vehicles.
 
-Off, Light, Medium, High and Very High target 0, 32, 64, 100 and 144 nearby vehicles and 0, 20, 38, 64 and 88 walkers. Approach a stopped vehicle within 4.6 m and press F to walk to its side. You can drive 24 traffic car models and all ten motorcycles. The selected street vehicle replaces your active car until your next session. Bikes use simplified suspension and balance. Drivers vary their speed, turn at junctions, check gaps, yield to emergency vehicles and use the beltway. Walkers use ten-body ragdolls on impact.
+Off, Light, Medium, High and Very High target 0, 32, 64, 100 and 144 nearby vehicles and 0, 20, 38, 64 and 88 walkers. Approach a stopped vehicle within 4.6 m and press F to walk to its side. You can drive 30 traffic car models and all ten motorcycles. The selected street vehicle replaces your active car until your next session. Bikes use simplified suspension and balance. Drivers vary their speed, turn at junctions, check gaps, yield to emergency vehicles and use the beltway. Walkers use ten-body ragdolls on impact.
 
 Press M and click a road for directions. Right click or Delete clears the waypoint. M or Esc closes the map. Follow the green line to within 12 metres of the marker.
 
-Exceed 105 km/h in town or 140 on the beltway within 100 m of a patrol to start a chase. Hitting a patrol or sustaining high speed escalates the pursuit to five stars. Watch the blue circles and listen for the siren. Leave every circle to escape. Spending four seconds under 3 km/h within 10 m of a pursuing unit records a $150 fine per star in the game.
+Exceed 105 km/h in town or 140 on the beltway within 100 m of a patrol to start a chase. Hitting a patrol or sustaining high speed escalates the pursuit to five stars. Watch the blue circles and listen for the siren. Leave every circle to escape. Spending four seconds under 3 km/h within 10 m and in sight of the same pursuing unit records a $150 fine per star in the game.
 
 ## Verification and source
 
-The Windows 4.5.1 runtime passed 155 checks in Wine 10. The Linux simulation completed 17 gates in 219.28 seconds. Acceleration to 100 km/h took 5.51 seconds. The expressway test reached 217.04 km/h. Native Windows performance, hardware audio and controller feel remain unverified.
+The Windows 4.5.1 runtime passed 168 checks in Wine 10. The Linux simulation completed 17 gates in 219.28 seconds. Acceleration to 100 km/h took 5.51 seconds. The expressway test reached 217.04 km/h. Native Windows performance, hardware audio and controller feel remain unverified.
 
 - [Godot game and tests](https://github.com/Daronely/Project-Outrun/tree/main/Godot) · [Launcher build and publishing](Launcher/README.md)
 - [Design brief](agent.md) · [Legacy Unity](UNITY.md) · [نسخهٔ قدیمی یونیتی](UNITY.fa.md)

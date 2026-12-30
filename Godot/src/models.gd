@@ -216,7 +216,13 @@ func build(i):
 		box(s*w*.295,low+.146,back+.015,.193,.085,.071,TRIM)
 		box(s*w*.315,spec[13]-.095,nose,.22 if i in [1,15,19] else .44,.09 if i in [2,10] else .15,.052,Color("fff3d4"))
 		box(s*w*.32,spec[14]-.117,back,.39,.145,.05,Color("ee2720"))
-		box(s*w*.53,h+.09,b,.21,.115,.2,DARK)
+		var van=i in [4,8,11,12,17,20,27]
+		var sport=i in [2,5,10,21,25]
+		var mirror=Vector3(s*(w*.5+(.21 if van else .106)),h+(.25 if van else .12),b-.05)
+		var size=Vector3(.158,.33,.109) if van else (Vector3(.22,.082,.135) if sport else Vector3(.20,.145,.12))
+		rod(Vector3(s*w*.445,h,b+.045),mirror,.038,DARK)
+		box(mirror.x,mirror.y,mirror.z,size.x,size.y,size.z,col if sport else DARK)
+		box(mirror.x,mirror.y,mirror.z+size.z*.5,size.x*.84,size.y*.75,.013,Color("98bace"))
 		box(s*w*.504,low+.085,0,.045,.11,l*.52,DARK)
 		box(s*w*.503,h-.093,(b+c)*.5,.034,.035,.23,TRIM)
 		if i in [3,4,8,11,12,17]:

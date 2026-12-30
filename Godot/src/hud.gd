@@ -122,16 +122,31 @@ func _draw():
 		panel(point.x-36,point.y-34,72,30)
 		txt(point-Vector2(0,11),"%d m"%car.position.distance_to(dest),19,AQUA,B,.5)
 		draw_colored_polygon([point-Vector2(9,0),point+Vector2(9,0),point+Vector2(0,9)],AQUA)
-	elif game.next>0:
+	elif game.finish_time>0:
 		panel(center.x-172,30,344,83)
 		txt(Vector2(center.x,65),"FINISH    "+clock(game.timer),32,AQUA,B,.5)
 		txt(Vector2(center.x,94),"BEST   "+clock(game.record)+"     /     ENTER   RESTART",18,WHITE,M,.5)
 	if game.fade>0 and (not car.shell.interior or not game.tip.begins_with("I   Ignition")):
-		var w=M.get_string_size(game.tip,HORIZONTAL_ALIGNMENT_LEFT,-1,20).x+42
-		panel(center.x-w*.5,size.y-69,w,38)
-		txt(Vector2(center.x,size.y-43),game.tip,20,WHITE,M,.5)
+		var lines=game.tip.split("      ")
+		var tip_y=size.y-70
+		var budget=size.x-620
+		var row=""
+		for i in range(lines.size()-1,-1,-1):
+			var candidate=lines[i]+("     "+row if row else "")
+			if row and M.get_string_size(candidate,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x>budget:
+				tip_line(row,tip_y)
+				tip_y-=39
+				row=lines[i]
+			else:row=candidate
+		tip_line(row,tip_y)
 	if game.stats:telemetry()
 	if game.debug:debug_lines()
+
+func tip_line(line,y):
+	var w=M.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+36.
+	if w>size.x-580:y=minf(y,size.y-215)
+	panel(center.x-w*.5,y,w,35)
+	txt(Vector2(center.x,y+24),line,18,WHITE,M,.5)
 
 func clock(t):
 	return "%02d:%02d.%02d"%[int(t/60),int(t)%60,int(t*100)%100]

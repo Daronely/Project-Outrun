@@ -26,9 +26,9 @@ func prepareHero() {
 			r, g, b, _ := picture.At(x, y).RGBA()
 			j := (y*heroWidth + x) * 4
 			// Fade the studio into the controls, keeping the vehicle in full colour.
-			opacity := min(255, x*255/251) * min(255, (heroHeight-y)*255/145) / 255
+			opacity := min(255, x*255/380) * min(255, max(0, (622-y)*255/94)) / 255
 			for k, ch := range [3]uint32{b, g, r} {
-				pixels[j+k] = byte((int(ch>>8)*opacity + []int{29, 20, 13}[k]*(255-opacity)) / 255)
+				pixels[j+k] = byte((int(ch>>8)*opacity + []int{23, 16, 11}[k]*(255-opacity)) / 255)
 			}
 		}
 	}
@@ -39,5 +39,5 @@ func hero(dc uintptr) {
 	}
 	info := [10]int32{40, heroWidth, -heroHeight, 32<<16 | 1}
 	gdi.NewProc("SetStretchBltMode").Call(dc, 4)
-	gdi.NewProc("StretchDIBits").Call(dc, 212, 0, 732, 480, 0, 0, heroWidth, heroHeight, uintptr(unsafe.Pointer(&pixels[0])), uintptr(unsafe.Pointer(&info)), 0, 0xCC0020)
+	gdi.NewProc("StretchDIBits").Call(dc, 195, 0, 749, 366, 0, 0, heroWidth, 622, uintptr(unsafe.Pointer(&pixels[0])), uintptr(unsafe.Pointer(&info)), 0, 0xCC0020)
 }

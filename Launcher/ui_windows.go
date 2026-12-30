@@ -89,12 +89,12 @@ func windowProc(hwnd, msg, w, l uintptr) uintptr {
 				focus = (y - 108) / 58
 				action(hwnd, focus, 1)
 			}
-		} else if y >= 321 && y < 382 {
-			if x >= 38 && x < 215 {
+		} else if y >= 394 && y < 454 {
+			if x >= 526 && x < 716 {
 				focus = 0
 				action(hwnd, 0, 1)
 			}
-			if x >= 229 && x < 385 {
+			if x >= 736 && x < 908 {
 				focus = 1
 				action(hwnd, 1, 1)
 			}
@@ -168,73 +168,87 @@ func windowProc(hwnd, msg, w, l uintptr) uintptr {
 	gdi.NewProc("SetWindowExtEx").Call(dc, 100, 100, 0)
 	gdi.NewProc("SetViewportExtEx").Call(dc, uintptr(scale), uintptr(scale), 0)
 	gdi.NewProc("SetBkMode").Call(dc, 1)
-	const orange = 0x3569ff
+	const mint = 0xc3eb62
 	const white = 0xfaffff
-	const muted = 0xc4b5a6
-	paintRect(dc, 0, 0, 960, 495, 0x1d140d)
+	const muted = 0xb9ab9d
+	const night = 0x17100b
+	paintRect(dc, 0, 0, 944, 480, night)
 	hero(dc)
 	for i := 0; i < 3; i++ {
-		for j := 0; j < 14; j++ {
-			paintRect(dc, int32(39+10*i+(13-j)/2), int32(36+j), 6, 1, orange)
+		for j := 0; j < 20; j++ {
+			paintRect(dc, int32(36+12*i+(20-j)/2), int32(29+j), 8, 1, mint)
 		}
 	}
-	paintText(dc, 86, 33, 16, 700, white, "O U T R U N    /    0 2")
-	paintText(dc, 826, 33, 16, 600, white, "V "+launcherVersion)
+	paintText(dc, 91, 29, 17, 700, white, "M E R I D I A N")
+	paintText(dc, 794, 32, 14, 600, white, "BUILD    "+launcherVersion)
 	if editing {
-		paintRect(dc, 0, 68, 401, 344, 0x1d140d)
-		paintText(dc, 39, 68, 25, 800, white, "DRIVING SETUP")
-		labels := []string{"Display", "Window size", "Start view", "Camera follow", "SAVE  &  BACK"}
+		paintRect(dc, 0, 66, 409, 414, night)
+		paintText(dc, 38, 69, 26, 700, white, "Driving setup")
+		labels := []string{"Display", "Resolution", "Start view", "Camera", "Save and return"}
 		values := []string{modes[prefs.Mode], sizes[prefs.Size], views[prefs.View], responses[prefs.Follow], ""}
-		for i, t := range labels {
-			y := 108 + i*58
-			bg := uintptr(0x30251b)
+		for i, label := range labels {
+			bg, fg, value := uintptr(0x2a2119), uintptr(white), uintptr(mint)
 			if focus == i {
-				bg = 0x49382a
+				bg, fg, value = mint, night, night
 			}
-			paintRect(dc, 38, int32(y), 344, 48, bg)
-			if focus == i {
-				paintRect(dc, 38, int32(y), 4, 48, orange)
-			}
-			paintText(dc, 56, uintptr(y+13), 18, 600, white, t)
-			paintText(dc, 249, uintptr(y+13), 18, 600, orange, values[i])
+			y := 108 + 58*i
+			roundPanel(dc, 38, int32(y), 344, 48, 10, bg)
+			paintText(dc, 56, uintptr(y+13), 19, 600, fg, label)
+			paintText(dc, 248, uintptr(y+13), 17, 600, value, values[i])
 		}
-		paintText(dc, 38, 434, 15, 400, muted, "Click to cycle     /     Arrow keys to adjust     /     Esc to save")
+		paintText(dc, 38, 424, 15, 400, muted, "Click to change     /     Esc to save")
 		return 0
 	}
-	paintText(dc, 34, 93, 66, 900, white, "MERIDIAN")
-	paintText(dc, 39, 163, 17, 700, orange, "C I T Y    P U R S U I T")
-	paintText(dc, 39, 223, 19, 600, white, current.title)
-	pct := current.percent
-	if pct >= 0 {
-		paintText(dc, 296, 224, 16, 600, muted, strconv.Itoa(pct)+"%")
-	}
-	paintRect(dc, 39, 254, 300, 3, 0x403629)
-	if pct > 0 {
-		paintRect(dc, 39, 254, int32(pct*3), 3, orange)
-	}
+	paintText(dc, 38, 104, 16, 700, mint, "O U T R U N    /    0 2")
+	paintText(dc, 32, 127, 72, 900, white, "City")
+	paintText(dc, 32, 188, 72, 900, white, "Pursuit")
 	mode := modes[prefs.Mode]
 	if prefs.Mode == 0 {
 		mode = sizes[prefs.Size]
 	}
-	paintText(dc, 39, 273, 16, 400, muted, mode+"   /   "+views[prefs.View]+"   /   "+responses[prefs.Follow])
-	bg := uintptr(0x403629)
-	label := "WAIT"
+	paintText(dc, 39, 285, 18, 500, white, mode+"    /    "+views[prefs.View]+"    /    "+responses[prefs.Follow])
+	paintRect(dc, 0, 366, 944, 114, night)
+	paintRect(dc, 36, 366, 872, 1, 0x382f25)
+	title := current.title
 	if ready {
-		bg = orange
-		label = "PLAY"
+		title = "Ready to drive    /    " + version
 	}
-	paintRect(dc, 38, 321, 177, 61, bg)
-	paintRect(dc, 229, 321, 156, 61, 0x382c22)
-	if focus == 0 {
-		paintRect(dc, 38, 388, 177, 2, white)
+	paintText(dc, 37, 396, 20, 600, white, title)
+	pct := min(100, max(0, current.percent))
+	if current.percent >= 0 {
+		paintText(dc, 437, 399, 16, 600, mint, strconv.Itoa(pct)+"%")
+	}
+	roundPanel(dc, 38, 435, 435, 6, 6, 0x3c3228)
+	if pct > 0 {
+		roundPanel(dc, 38, 435, int32(pct*435/100), 6, 6, mint)
+	}
+	bg, fg, label := uintptr(0x362b20), uintptr(muted), "Updating"
+	if ready {
+		bg, fg, label = mint, night, "Play"
+	}
+	roundPanel(dc, 526, 394, 190, 60, 14, bg)
+	roundPanel(dc, 736, 394, 172, 60, 14, 0x32281e)
+	if ready {
+		paintText(dc, 596, 407, 27, 800, fg, label)
 	} else {
-		paintRect(dc, 229, 388, 156, 2, white)
+		paintText(dc, 578, 412, 20, 600, fg, label)
 	}
-	paintText(dc, 92, 336, 26, 800, white, label)
-	paintText(dc, 261, 340, 19, 700, white, "SETTINGS")
-	paintText(dc, 38, 434, 16, 500, muted, "I  Ignition    F  Walk    V  View    M  Map    R  Radio    Esc  Menu")
-	paintText(dc, 712, 434, 15, 600, muted, "01    /    MERIDIAN    GT")
+	paintText(dc, 783, 411, 21, 600, white, "Settings")
+	if focus == 1 {
+		paintRect(dc, 768, 459, 108, 2, mint)
+	}
 	return 0
+}
+
+func roundPanel(dc uintptr, x, y, w, h, r int32, color uintptr) {
+	brush, _, _ := makeBrush.Call(color)
+	old, _, _ := selectObject.Call(dc, brush)
+	nullPen, _, _ := gdi.NewProc("GetStockObject").Call(8)
+	prev, _, _ := selectObject.Call(dc, nullPen)
+	gdi.NewProc("RoundRect").Call(dc, uintptr(x), uintptr(y), uintptr(x+w), uintptr(y+h), uintptr(r), uintptr(r))
+	selectObject.Call(dc, prev)
+	selectObject.Call(dc, old)
+	removeObject.Call(brush)
 }
 
 func openWindow() uintptr {

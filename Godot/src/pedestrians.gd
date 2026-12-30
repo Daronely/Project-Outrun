@@ -188,7 +188,8 @@ func animate():
 		if i==0:first_pose=pose
 		p[8]=pose.origin
 		if p[7]>clock:continue
-		if frame>1 and i%3!=frame%3 and pose.origin.distance_squared_to(last)>10000:continue
+		if frame>1 and i%3!=frame%3 and pose.origin.distance_squared_to(get_parent().get_parent().focus())>4900:
+			if pose.origin.distance_squared_to(get_parent().get_parent().focus())>12100 or get_parent().get_parent().rig.is_position_behind(pose.origin):continue
 		var phase=clock*(11. if panic.has(i) else 3.2+p[4]*1.96)+i
 		pose.origin.y+=.034*absf(sin(phase))
 		pose_person(i*PARTS,pose,p[6],19 if panic.has(i) else p[5],sin(phase),phase)

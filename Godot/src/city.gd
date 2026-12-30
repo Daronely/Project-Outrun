@@ -112,6 +112,12 @@ func street(a,b,w,margin_a,margin_b):
 
 func tower(p:Vector3,s:Vector3,c:Color,style:int):
 	cuboid(p,s+Vector3(.51,0,.51),c,true)
+	if minf(s.x,s.z)>14. and s.y>13. and DisplayServer.get_name()!="headless":
+		var blocker=OccluderInstance3D.new()
+		blocker.occluder=BoxOccluder3D.new()
+		blocker.occluder.size=s-Vector3.ONE*.5
+		blocker.position=p
+		add_child(blocker)
 	var y=s.y*.5
 	var dark=c.lerp(Color("193449"),.66)
 	var accent=[Color("e58549"),Color("36858e"),Color("ede1bb"),Color("b05245")][posmod(int(p.x+p.z),4)]
@@ -385,10 +391,13 @@ func stream(p,urgent=false):
 	if p.distance_squared_to(last)<900 and not urgent and buildings.is_empty():return
 	if p.distance_squared_to(last)>=900 or urgent:
 		stream_props(p)
+		var car=get_parent().car
+		var ahead=p if not car or get_parent().walker.visible else p+car.linear_velocity.slide(Vector3.UP).limit_length(64.)*1.6
 		last=p
 		buildings.clear()
 		for key in batches:
-			var dist=Vector2(p.x,p.z).distance_to(Vector2(key)*220+Vector2(110,110))
+			var center=Vector2(key)*220+Vector2(110,110)
+			var dist=minf(Vector2(p.x,p.z).distance_to(center),Vector2(ahead.x,ahead.z).distance_to(center))
 			var near=dist<(820 if quality else 580)
 			if cells.has(key):cells[key].visible=near
 			elif near:buildings.append(key)
@@ -462,7 +471,7 @@ func prop(center,size,weight):
 func stream_props(p):
 	for n in loose.duplicate():
 		if not is_instance_valid(n):loose.erase(n)
-		elif p.distance_squared_to(n.position)>250000:
+		elif p.distance_squared_to(n.position)>250000 and n.mass>3.:
 			loose.erase(n)
 			n.queue_free()
 	var cell=Vector2i(floori(p.x/100),floori(p.z/100))
@@ -479,6 +488,15 @@ func stream_props(p):
 			for a in props[key]:
 				if a.gone:continue
 				var n=Debris.body(self,Transform3D(Basis.IDENTITY,a.center),a.size,a.weight,Vector3.ZERO,0)
+				# Training cones must have finite mass at first contact.
+				if a.weight<=3.:
+					break_prop(Vector3.ZERO,n,a)
+					n.linear_velocity=Vector3.ZERO
+					n.angular_velocity=Vector3.ZERO
+					n.collision_layer=32
+					n.collision_mask=1
+					cones.append(n)
+					continue
 				n.freeze=true
 				if a.has("tilt"):n.transform=a.tilt
 				n.collision_layer=1
@@ -487,7 +505,7 @@ func stream_props(p):
 
 func break_prop(velocity,n,a):
 	if a.gone or not is_instance_valid(n):return
-	if velocity.length()<(12 if a.weight>500 else 4):return
+	if a.weight>3. and velocity.length()<(12 if a.weight>500 else 4):return
 	if a.weight==950:
 		var axis=Vector3.UP.cross(velocity).normalized()
 		if axis.length_squared()<.9:return
@@ -620,3 +638,20 @@ func street_lights(p,night):
 			lamp_pool.append(lamp)
 		lamp_pool[i].position=nearest[i].position+Vector3.UP*3.23
 		lamp_pool[i].show()
+
+
+# Flexible cones are too light to lift the chassis or act as a wheel surface.
+var cones=[]
+func _physics_process(dt):
+	if cones.is_empty() or get_parent().page:return
+	var car=get_parent().car
+	var dims=car.get_child(0).shape.size*.5
+	for cone in cones:
+		if cone.position.distance_squared_to(car.position)>36.:continue
+		var point=car.to_local(cone.position)
+		if absf(point.x)>dims.x+.18 or absf(point.y)>.68:continue
+		if absf(point.z)>dims.z+.18+dt*absf(car.speed):continue
+		var v=car.linear_velocity-cone.linear_velocity
+		if v.length_squared()<1. or (cone.position-car.position).dot(v)<0:continue
+		cone.linear_velocity=car.linear_velocity*.82+car.basis.x*signf(point.x)*3.+Vector3.UP*2.
+		cone.angular_velocity=Vector3.UP.cross(v).limit_length(9.)

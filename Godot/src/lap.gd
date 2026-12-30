@@ -33,8 +33,8 @@ func _physics_process(dt):
 	car.brake=clampf((car.speed-want)*.22,0,.91)
 	if root.next!=previous:
 		previous=root.next
-		print("Gate ",root.next," at ",car.position," t=",root.timer)
-	if root.next>=root.city.ROUTE.size():
+		print("Gate ",root.city.ROUTE.size() if root.next<0 else root.next," at ",car.position," t=",root.timer)
+	if root.next==-1 and root.finish_time>0 and root.traffic.enabled:
 		print("Completed ",root.timer)
 		root.quit_clean()
 	elif step>37000 or (step%2000==0 and car.kmh<2):

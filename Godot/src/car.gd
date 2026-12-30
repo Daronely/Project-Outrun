@@ -83,16 +83,23 @@ func drive_name():
 
 var borrowed=-1
 var bike=false
+var crash_velocity=Vector3.ZERO
 var moto=preload("res://src/motorcycle.gd").new()
 func choose_vehicle(index,model=-1):
 	var keep_lights=shell.lit if shell else false
 	variant=index
 	profile=FLEET[index]
 	borrowed=model
+	crash_velocity=Vector3.ZERO
+	get_parent().signal_mode=0
 	bike=model>=30
 	if model>=0:
 		var spec=preload("res://src/models.gd").SPECS[model]
-		profile=[spec[0],(258+7*(model-30)) if bike else clampf(spec[3]*330,990,2040),.81 if bike else .94,0.,model,spec[1],"313d50"]
+		var sport=model in [0,2,5,10,13,21,25,28]
+		var heavy=model in [8,12,17,20,27]
+		var power=1.38 if sport else (.69 if model in [1,11,22,24] else .97)
+		var diff=.46 if model in [0,3,13,14,19,26,29] else (1. if model in [1,4,6,11,16,18,22,24] else 0.)
+		profile=[spec[0],(258+7*(model-30)) if bike else (3250 if heavy else clampf(spec[3]*330,990,2040)),.81 if bike else (1.47 if heavy else power),diff,model,spec[1],"313d50"]
 		variant=1
 	get_child(0).shape.size=Vector3(.78,.49,2.18) if bike else Vector3(1.92,.49,4.56)
 	get_child(1).shape.size=Vector3(.56,.64,.65) if bike else Vector3(1.45,.56,1.91)
@@ -107,7 +114,7 @@ func choose_vehicle(index,model=-1):
 		remove_child(shell)
 		shell.queue_free()
 	shell=preload("res://src/coupe.gd").new()
-	if index:shell.paint=Color(preload("res://src/models.gd").SPECS[profile[4]][1])
+	if index or model>=0:shell.paint=Color(preload("res://src/models.gd").SPECS[profile[4]][1])
 	add_child(shell)
 	shell.set_lights(keep_lights)
 
@@ -145,6 +152,7 @@ func spawn(pos:Vector3,yaw:float):
 	linear_velocity=Vector3.ZERO
 	angular_velocity=Vector3.ZERO
 	last=Vector3.ZERO
+	crash_velocity=Vector3.ZERO
 	accel=Vector3.ZERO
 	wheel_speed.fill(0.)
 	travel.fill(0.)
@@ -179,6 +187,8 @@ func _physics_process(dt):
 	kmh=linear_velocity.length()*3.6
 	accel=accel.lerp(global_basis.inverse()*((linear_velocity-last)/dt),.14)
 	shock=maxf(shock-dt*3,clampf((linear_velocity-last).length()*.16-.045,0,1))
+	if bike and not get_parent().walker.visible and (last-linear_velocity).slide(Vector3.UP).length()>4.2:
+		crash_velocity=last if last.length()>linear_velocity.length() else linear_velocity
 	last=linear_velocity
 	right_car(dt)
 	if bike:
@@ -298,6 +308,8 @@ func _integrate_forces(state):
 		var speed_in=absf((last-state.get_contact_collider_velocity_at_position(i)).dot(normal))
 		var severity=maxf(impulse,speed_in)
 		if severity<4.2:continue
+		if bike and not get_parent().walker.visible:
+			crash_velocity=last if last.length()>5. else normal*severity
 		var node=state.get_contact_collider_object(i)
 		if node and node.has_meta("breakable"):
 			node.get_meta("breakable").call_deferred(last)

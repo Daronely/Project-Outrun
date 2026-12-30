@@ -124,6 +124,20 @@ func run():
 	car.gas=1
 	await ticks(500)
 	verify(root.next==1 and root.timer>0,"timing gate",root.timer)
+	root.next=root.city.ROUTE.size()
+	root.move_gate()
+	verify(root.next==-1 and root.traffic.enabled and root.finish_time>0 and not root.gate.visible,"finish restores free drive and keeps result")
+	root.menu(3)
+	verify(root.entries()[0].begins_with("Character"),"driver editor first in Settings")
+	root.choose(0)
+	verify(root.page==6,"driver editor opens from Settings")
+	root.menu(3)
+	root.choose(1)
+	root.choose(1)
+	root.daylight(500.)
+	verify(root.solar_time==.25,"fixed daylight")
+	root.cycle=0
+	root.menu(0)
 	if "smoke" in root.args:
 		finish()
 		return
@@ -253,6 +267,15 @@ func run():
 	traffic.elapsed=0
 	traffic.plan(lead)
 	verify(lead.goal>7,"green signal release",lead.goal)
+	lead.stopped=5.
+	lead.speed=0.
+	lead.cool=0.
+	var old_pos=lead.node.position
+	traffic.unstick(lead)
+	traffic.travel(lead,.1)
+	verify((lead.node.position-old_pos).dot(lead.dir)<0,"stalled lane reverses into free space")
+	lead.reverse_time=0.
+	lead.node.position=old_pos
 	lead.choice=1
 	traffic.plan(lead)
 	verify(is_equal_approx(lead.goal,6.7),"turn speed on green",lead.goal)
@@ -278,6 +301,23 @@ func run():
 	verify(cops.stars==0 and cops.fines==750,"arrest fine")
 	cops.immunity=0
 	cops.escalate(1)
+	lead.node.position=car.position+Vector3.BACK*16.
+	car.kmh=12.
+	cops.step(20.)
+	car.kmh=130.
+	cops.step(.1)
+	verify(cops.stars==1 and cops.boost_timer<.2,"slow chase cannot bank speeding time")
+	var wall=StaticBody3D.new()
+	var shape=CollisionShape3D.new()
+	shape.shape=BoxShape3D.new()
+	shape.shape.size=Vector3(6,5,.3)
+	wall.add_child(shape)
+	add_child(wall)
+	wall.position=car.position+Vector3.BACK*2.
+	lead.node.position=car.position+Vector3.BACK*5.
+	cops.units=[lead]
+	verify(not cops.can_arrest(car),"close patrol blocked by wall cannot arrest")
+	wall.queue_free()
 	for unit in traffic.fleet:
 		if unit.bar:unit.node.position=car.position+Vector3.RIGHT*(270+unit.id)
 	cops.step(.01)
@@ -298,11 +338,11 @@ func run():
 	verify(root.page==0 and not get_tree().paused,"map closes")
 	var stock=car.arcade
 	root.menu(3)
-	root.choose(12)
+	root.choose(14)
 	verify(car.arcade!=stock,"arcade setting")
-	root.choose(12)
+	root.choose(14)
 	verify(car.mode==2,"drift setting")
-	root.choose(12)
+	root.choose(14)
 	root.menu(0)
 	car.box.manual=true
 	car.box.gear=0
@@ -572,13 +612,12 @@ func street_tests():
 	verify(not car.shell.bumpers[1].visible and not car.shell.bumpers[-1].visible,"borrowed body excludes stock bumpers")
 	verify(is_equal_approx(car.get_child(0).shape.size.z,traffic.models.SPECS[2][3]) and car.shell.panels[0].mesh.get_aabb().size.z>4.65,"retain original fastback dimensions")
 	for model in 40:
-		if model in [0,8,12,17,20,27]:continue
 		car.choose_vehicle(0,model)
 		car.shell.sync(car)
 		car.shell.cockpit(true)
 		car.shell.cockpit(false)
 		await ticks(1)
-	verify(car.borrowed==39,"cycle all 34 street shells")
+	verify(car.borrowed==39,"cycle all 40 street shells")
 	verify(car.position.y>0,"solid ground after vehicle swaps")
 	car.choose_vehicle(0)
 	traffic.set_physics_process(true)
@@ -644,7 +683,13 @@ func update28():
 	sedan.dir=Vector3.FORWARD
 	t.activate(sedan,at+Vector3.RIGHT*7.,0.)
 	t.bullet({"collider":sedan.node,"position":sedan.node.position+Vector3.UP*1.15},Vector3.LEFT)
-	verify(sedan.broken and sedan.node.get_child(0).mesh!=t.designs[2],"traffic glazing shatters")
+	verify(sedan.broken and not sedan.node.get_node('Window').visible,"traffic glazing shatters")
+	var seat=sedan.node.get_node('Driver')
+	t.bullet({"collider":sedan.node,"position":seat.global_position+Vector3.RIGHT*.88},Vector3.LEFT)
+	verify(sedan.empty and not seat.visible,"driver hit stops vehicle after glass breaks")
+	t.activate(bike,at,8.)
+	t.impact(bike)
+	verify(bike.empty and bike.wreck>0,"traffic bike impact ejects rider")
 	press(KEY_F)
 	await ticks(85)
 	w.position=Vector3(-4,.02,55)
@@ -652,6 +697,11 @@ func update28():
 	patrol.dir=Vector3.BACK
 	t.activate(patrol,w.position+Vector3.FORWARD*12.,0.)
 	t.police.immunity=0
+	verify(w.nearest_ride()==null or w.nearest_ride()!=patrol,"patrol outside interaction range")
+	var saved=w.position
+	w.position=patrol.node.position+Vector3.RIGHT*2.
+	verify(w.nearest_ride()==patrol,"patrol selectable")
+	w.position=saved
 	t.police.gunshot(w.position)
 	t.police.step(.1)
 	verify(t.police.stars==2 and t.police.last_seen.distance_to(w.position)<.2 and t.police.officer.visible,"patrol targets walker after gunfire")
@@ -659,6 +709,8 @@ func update28():
 	verify(w.visible and t.police.stars==2,"recovery cannot clear pursuit")
 	for i in 18:t.police.step(.1)
 	verify(w.stunned>0 and not w.armed,"officer disables armed suspect")
+	var cop=t.police.officer
+	verify(t.police.hit_officer(cop.position+Vector3.UP+Vector3.BACK*3.,Vector3.FORWARD,4.) and not cop.visible,"officer hit and reinforcement delay")
 	t.crowd.alarm(t.crowd.people[0][8],15)
 	verify(t.crowd.frightened>0,"civilian danger response")
 	t.crowd.fall(0,Vector3.RIGHT*6,Vector3.ZERO,1)
@@ -678,5 +730,11 @@ func update28():
 	verify(root.rig.environment.fog_density>.008,"fog")
 	root.weather=0
 	t.set_physics_process(true)
+	t.police.immunity=0.
+	t.police.escalate(2)
+	var wanted=t.police.stars
+	root.recover()
+	verify(t.police.stars==wanted and wanted>0,"automatic recovery preserves pursuit")
+	t.police.reset()
 	t.level=0
 	root.recover()

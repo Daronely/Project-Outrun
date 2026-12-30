@@ -127,7 +127,7 @@ func nearest_ride():
 		best=minf(best,position.distance_to(game.car.position))
 		if best<4.6:ride=game.car
 	for c in game.traffic.fleet:
-		if not c.active or c.wreck>0 or c.speed>1 or c.model in [0,8,12,17,20,27]:continue
+		if not c.active or c.wreck>0 or c.speed>1 :continue
 		var distance=position.distance_to(c.node.position)
 		if distance<best:
 			best=distance
@@ -149,7 +149,7 @@ func board(car):
 		if approach.model>=30 and not approach.empty:get_parent().traffic.dismount(approach)
 		approach.speed=0.
 	exit_side=1 if target.to_local(position).x>0 else -1
-	timeout=4.
+	timeout=6.
 	crouch=false
 
 var timeout=0.
@@ -161,8 +161,13 @@ func toward_door(car,dt):
 	var target=car if approach is Node3D else approach.node
 	var bike=car.bike if approach is Node3D else approach.model>=30
 	var local=target.to_local(position)
-	var side=exit_side*(.95 if bike else maxf(1.72,target.get_child(0).shape.size.x*.5+.58 if target==car else 1.72))
-	var goal=Vector3(side,local.y,.14)
+	var side=exit_side*(.95 if bike else maxf(1.72,target.get_child(0).shape.size.x*.5+.58 if target==car else target.get_child(3).shape.size.x*.5+.65))
+	var id=car.borrowed if approach is Node3D else approach.model
+	var along=.14
+	if id>=0 and not bike:
+		var spec=get_parent().traffic.models.SPECS[id]
+		along=spec[7]*spec[3]+.45
+	var goal=Vector3(side,local.y,along)
 	if absf(local.x)<absf(side)-.09 and absf(local.z)>1.05:goal.z=local.z
 	var step=target.basis*(goal-local)
 	step.y=0.
@@ -179,6 +184,9 @@ func toward_door(car,dt):
 		c.active=false
 		c.node.hide()
 		c.node.collision_layer=0
+		if c.bar:
+			get_parent().traffic.police.escalate(2)
+			get_parent().traffic.police.recovery_grace=4.
 		car.choose_vehicle(0,c.model)
 		car.spawn(target.position,target.rotation.y)
 		car.box.running=false
@@ -225,7 +233,8 @@ func attack(cam):
 		bone=1 if miss.y<-.42 else (5 if miss.y>.32 else 0)
 		reach=along
 	get_parent().audio.effect(3 if armed else 2)
-	if best>=0:crowd.fall(best,aim*(9 if armed else 4),Vector3.ZERO,bone)
+	if armed and get_parent().traffic.police.hit_officer(start,aim,reach):pass
+	elif best>=0:crowd.fall(best,aim*(9 if armed else 4),Vector3.ZERO,bone)
 	elif armed and wall:get_parent().traffic.bullet(wall,aim)
 	if armed:
 		crowd.alarm(position,48.)
@@ -293,7 +302,8 @@ func walk(dt,axis):
 		if axis.length_squared()>.1:cancel_approach()
 		else:dir=toward_door(get_parent().car,dt)
 	var sprint=Input.is_physical_key_pressed(KEY_SHIFT)
-	var low=crouch or Input.is_physical_key_pressed(KEY_CTRL)
+	if sprint:crouch=false
+	var low=not sprint and (crouch or Input.is_physical_key_pressed(KEY_CTRL))
 	var height=1.14 if low or roll>.32 else 1.8
 	if height>capsule.shape.height:
 		var head=position+Vector3.UP

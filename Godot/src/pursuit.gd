@@ -23,6 +23,65 @@ func setup(owner):
 	nav.setup(owner.city)
 
 var officer
+var recovery_grace=0.
+var down_time=0.
+var foot_path=[]
+var reconsider=0.
+func hit_officer(start,aim,reach):
+	if not officer or not officer.visible:return false
+	var delta=officer.position+Vector3.UP-start
+	var d=delta.dot(aim)
+	var miss=delta-aim*d
+	if d<0 or d>reach or absf(miss.y)>.87 or Vector2(miss.x,miss.z).length()>.38:return false
+	var crowd=traffic.crowd
+	crowd.sample.resize(crowd.PARTS)
+	crowd.pose_person(0,officer.global_transform,0,1,0.,0.,officer.multimesh,true)
+	var trunk=crowd.articulate(-1,aim*8.,Vector3.ZERO,0)
+	crowd.sample.clear()
+	traffic.get_tree().create_timer(10,false).timeout.connect(trunk.get_parent().queue_free)
+	officer.hide()
+	down_time=12.
+	arrest=0.
+	return true
+
+# Local four-neighbour search around barriers. Bound work per replan.
+func detour(space,eye,target):
+	var queue=[Vector2i.ZERO]
+	var seen={Vector2i.ZERO:null}
+	var best=Vector2i.ZERO
+	var score=eye.distance_squared_to(target)
+	for i in 80:
+		if i>=queue.size():break
+		var cell=queue[i]
+		var point=eye+Vector3(cell.x,0,cell.y)*1.25
+		if space.intersect_ray(PhysicsRayQueryParameters3D.create(point,target,23)).is_empty():
+			best=cell
+			break
+		for dir in [Vector2i.RIGHT,Vector2i.LEFT,Vector2i.UP,Vector2i.DOWN]:
+			var n=cell+dir
+			if seen.has(n):continue
+			var to=eye+Vector3(n.x,0,n.y)*1.25
+			if space.intersect_ray(PhysicsRayQueryParameters3D.create(point,to,23)):continue
+			queue.append(n)
+			seen[n]=cell
+			if to.distance_squared_to(target)<score:
+				score=to.distance_squared_to(target)
+				best=n
+	foot_path.clear()
+	while best!=Vector2i.ZERO:
+		foot_path.push_front(eye+Vector3(best.x,0,best.y)*1.25)
+		best=seen[best]
+
+func can_arrest(p):
+	if closest>=10:return false
+	var space=p.get_world_3d().direct_space_state
+	var end=p.position+Vector3.UP*(.45 if p==traffic.player else 1.15)
+	if officer and officer.visible and officer.position.distance_to(p.position)<10:
+		if not space.intersect_ray(PhysicsRayQueryParameters3D.create(officer.position+Vector3.UP*1.3,end,23)):return true
+	for c in units:
+		if c.node.position.distance_to(p.position)>=10:continue
+		if not space.intersect_ray(PhysicsRayQueryParameters3D.create(c.node.position+Vector3.UP*1.35,end,17)):return true
+	return false
 var foot_time=0.
 var fire_delay=0.
 var violent=false
@@ -44,6 +103,7 @@ func gunshot(at):
 			return
 
 func foot_chase(p,dt):
+	if down_time>0:return
 	if not officer:
 		officer=MultiMeshInstance3D.new()
 		traffic.add_child(officer)
@@ -72,7 +132,15 @@ func foot_chase(p,dt):
 	closest=minf(closest,dist)
 	var moving=delta.length()>1.9
 	if moving:
-		if space.intersect_ray(PhysicsRayQueryParameters3D.create(eye,eye+dir*.6,7)):dir=dir.cross(Vector3.UP)
+		reconsider-=dt
+		var target=eye+delta
+		if not space.intersect_ray(PhysicsRayQueryParameters3D.create(eye,target,23)):foot_path.clear()
+		elif reconsider<=0:
+			detour(space,eye,target)
+			reconsider=.72
+		while foot_path and eye.distance_squared_to(foot_path[0])<.16:foot_path.pop_front()
+		if foot_path:dir=(foot_path[0]-eye).slide(Vector3.UP).normalized()
+		if dir.is_zero_approx() or space.intersect_ray(PhysicsRayQueryParameters3D.create(eye,eye+dir*.36,23)):return
 		var goal=officer.position+dir*dt*(4.4+.34*stars)
 		var ground=space.intersect_ray(PhysicsRayQueryParameters3D.create(goal+Vector3.UP*.42,goal-Vector3.UP*.55,1))
 		if ground:officer.position=ground.position
@@ -94,6 +162,9 @@ func foot_chase(p,dt):
 			p.stunned=6.
 
 func reset():
+	foot_path.clear()
+	down_time=0.
+	recovery_grace=0.
 	if officer:officer.hide()
 	violent=false
 	block_point=null
@@ -146,7 +217,7 @@ func step(dt):
 	var existing=0
 	units.clear()
 	for c in traffic.fleet:
-		if not c.bar or not c.active:continue
+		if not c.bar or not c.active or c.empty:continue
 		existing+=1
 		var distance=c.node.position.distance_to(p.position)
 		if p==traffic.player and stars==0 and distance<100 and p.kmh>(140 if c.highway else 105):escalate(1)
@@ -167,16 +238,18 @@ func step(dt):
 			block_point=candidate
 			block_axis=p.basis.x.slide(Vector3.UP).normalized()
 			block_time=8.
-	if closest>radius:
+	recovery_grace=maxf(0.,recovery_grace-dt)
+	if closest>radius and recovery_grace<=0 and not (officer and officer.visible):
 		finish(false)
 		return
+	down_time=maxf(0.,down_time-dt)
 	track(p,dt)
 	if p!=traffic.player:foot_chase(p,dt)
 	elif officer:officer.hide()
 	if lost>8.:
 		finish(false)
 		return
-	boost_timer+=dt
+	boost_timer=boost_timer+dt if visible_target and p==traffic.player and p.kmh>125 else 0.
 	backup_timer-=dt
 	if boost_timer>18 and p.kmh>125:escalate(1)
 	if backup_timer<=0 and units.size()<stars and existing<7:
@@ -185,7 +258,7 @@ func step(dt):
 	for c in units:
 		c.chasing=true
 		c.bar.material_override.albedo_color=Color("ff1824") if traffic.tick%42<21 else Color("1f88ff")
-	if visible_target and closest<10 and (p.kmh<3 or (p!=traffic.player and p.stunned>0)):arrest+=dt
+	if visible_target and (p.kmh<3 or (p!=traffic.player and p.stunned>0)) and can_arrest(p):arrest+=dt
 	else:arrest=0.
 	if arrest>=4.:finish(true)
 
@@ -289,7 +362,7 @@ func track(p,dt):
 		visible_target=false
 		var space=p.get_world_3d().direct_space_state
 		for c in units:
-			var ray=PhysicsRayQueryParameters3D.create(c.node.position+Vector3.UP*1.35,p.position+Vector3.UP*.45,1)
+			var ray=PhysicsRayQueryParameters3D.create(c.node.position+Vector3.UP*1.35,p.position+Vector3.UP*.45,17)
 			if space.intersect_ray(ray).is_empty():
 				visible_target=true
 				break
